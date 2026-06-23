@@ -6,6 +6,7 @@ func TestLoad_ReadsEnv(t *testing.T) {
 	t.Setenv("LIVEKIT_URL", "ws://localhost:7880")
 	t.Setenv("LIVEKIT_API_KEY", "devkey")
 	t.Setenv("LIVEKIT_API_SECRET", "secret-32-chars-xxxxxxxxxxxxxxxxx")
+	t.Setenv("DATABASE_URL", "postgres://localhost/x")
 
 	cfg, err := Load()
 	if err != nil {
@@ -23,6 +24,9 @@ func TestLoad_ReadsEnv(t *testing.T) {
 	if cfg.HTTPAddr != ":8080" {
 		t.Errorf("default HTTPAddr got %q, want :8080", cfg.HTTPAddr)
 	}
+	if cfg.DatabaseURL != "postgres://localhost/x" {
+		t.Errorf("DatabaseURL got %q, want postgres://localhost/x", cfg.DatabaseURL)
+	}
 }
 
 func TestLoad_MissingRequiredFails(t *testing.T) {
@@ -30,8 +34,9 @@ func TestLoad_MissingRequiredFails(t *testing.T) {
 		"LIVEKIT_URL":        "ws://localhost:7880",
 		"LIVEKIT_API_KEY":    "devkey",
 		"LIVEKIT_API_SECRET": "secret-32-chars-xxxxxxxxxxxxxxxxx",
+		"DATABASE_URL":       "postgres://localhost/x",
 	}
-	for _, missing := range []string{"LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"} {
+	for _, missing := range []string{"LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "DATABASE_URL"} {
 		t.Run("missing_"+missing, func(t *testing.T) {
 			for k, v := range base {
 				if k == missing {
@@ -44,5 +49,15 @@ func TestLoad_MissingRequiredFails(t *testing.T) {
 				t.Fatalf("expected error when %s is missing", missing)
 			}
 		})
+	}
+}
+
+func TestLoad_MissingDatabaseURLFails(t *testing.T) {
+	t.Setenv("LIVEKIT_URL", "ws://localhost:7880")
+	t.Setenv("LIVEKIT_API_KEY", "devkey")
+	t.Setenv("LIVEKIT_API_SECRET", "secret-32-chars-xxxxxxxxxxxxxxxxx")
+	t.Setenv("DATABASE_URL", "")
+	if _, err := Load(); err == nil {
+		t.Fatal("expected error for missing DATABASE_URL")
 	}
 }

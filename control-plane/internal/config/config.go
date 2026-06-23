@@ -10,6 +10,7 @@ type Config struct {
 	LiveKitAPIKey    string
 	LiveKitAPISecret string
 	HTTPAddr         string
+	DatabaseURL      string
 }
 
 func Load() (*Config, error) {
@@ -18,6 +19,7 @@ func Load() (*Config, error) {
 		LiveKitAPIKey:    os.Getenv("LIVEKIT_API_KEY"),
 		LiveKitAPISecret: os.Getenv("LIVEKIT_API_SECRET"),
 		HTTPAddr:         os.Getenv("HTTP_ADDR"),
+		DatabaseURL:      os.Getenv("DATABASE_URL"),
 	}
 	if cfg.HTTPAddr == "" {
 		cfg.HTTPAddr = ":8080"
@@ -26,6 +28,7 @@ func Load() (*Config, error) {
 		{"LIVEKIT_URL", cfg.LiveKitURL},
 		{"LIVEKIT_API_KEY", cfg.LiveKitAPIKey},
 		{"LIVEKIT_API_SECRET", cfg.LiveKitAPISecret},
+		{"DATABASE_URL", cfg.DatabaseURL},
 	}
 	for _, r := range required {
 		if r.val == "" {
