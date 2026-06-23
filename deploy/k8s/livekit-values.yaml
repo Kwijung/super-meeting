@@ -1,0 +1,14 @@
+# helm repo add livekit https://helm.livekit.io
+# helm install livekit livekit/livekit-server -f deploy/k8s/livekit-values.yaml
+replicaCount: 2
+livekit:
+  keys:
+    devkey: devsecret-at-least-32-chars-long-xxxxx   # 운영에서는 Secret/SealedSecret 으로 대체
+  redis:
+    address: redis-master:6379
+  rtc:
+    use_external_ip: true
+    port_range_start: 50000
+    port_range_end: 60000
+loadBalancer:
+  type: ClusterIP

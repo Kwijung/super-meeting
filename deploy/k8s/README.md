@@ -1,0 +1,128 @@
+# Kubernetes Deployment Guide
+
+## Prerequisites
+
+- Kubernetes 1.28+
+- Helm 3.12+
+- `kubectl` configured for your cluster
+
+## 1. Install Redis (Bitnami)
+
+LiveKit requires a Redis instance for pub/sub coordination between replicas.
+
+```bash
+helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo update
+helm install redis bitnami/redis \
+  --set auth.enabled=false \
+  --set architecture=standalone
+```
+
+Wait for Redis to become ready:
+
+```bash
+kubectl rollout status statefulset/redis-master
+```
+
+## 2. Install LiveKit Server (Helm)
+
+```bash
+helm repo add livekit https://helm.livekit.io
+helm repo update
+helm install livekit livekit/livekit-server -f deploy/k8s/livekit-values.yaml
+```
+
+> **Production note:** Replace the `devkey`/`devsecret-at-least-32-chars-long-xxxxx` values with a
+> Kubernetes Secret or SealedSecret. Do not commit real secrets to this file.
+>
+> ```bash
+> kubectl create secret generic livekit-keys \
+>   --from-literal=keys="<your-api-key>: <your-api-secret>"
+> ```
+> Then reference it in `livekit-values.yaml` via `existingSecret`.
+
+## 3. Apply Control-Plane and Web Manifests
+
+```bash
+# Apply the Secret and Deployment/Service for the control-plane
+kubectl apply -f deploy/k8s/control-plane.yaml
+
+# Apply the Deployment/Service for the web frontend
+kubectl apply -f deploy/k8s/web.yaml
+```
+
+## 4. Production Secrets
+
+The `control-plane-secrets` Secret in `control-plane.yaml` uses `stringData` with placeholder values.
+For production, replace it with a proper secret management approach:
+
+```bash
+# Option A: kubectl create secret (imperative, keep out of git)
+kubectl create secret generic control-plane-secrets \
+  --from-literal=LIVEKIT_API_KEY=<key> \
+  --from-literal=LIVEKIT_API_SECRET=<secret> \
+  --from-literal=AUTH_USERS="alice:password1,bob:password2"
+
+# Option B: SealedSecrets (Bitnami) – encrypt the secret and commit the SealedSecret CRD.
+# Option C: External Secrets Operator – pull from AWS Secrets Manager / Vault / GCP Secret Manager.
+```
+
+## 5. Ingress and TLS (WSS)
+
+LiveKit WebRTC requires a secure WebSocket connection (`wss://`). Configure an Ingress with TLS:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: super-meeting
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  tls:
+    - hosts:
+        - meet.example.com
+      secretName: super-meeting-tls
+  rules:
+    - host: meet.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: control-plane
+                port: { number: 8080 }
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port: { number: 80 }
+```
+
+Install [cert-manager](https://cert-manager.io/docs/installation/) to automate TLS certificate issuance.
+
+## 6. Frontend VITE_* Environment Variables
+
+The web image bakes `VITE_API_BASE` and `VITE_LIVEKIT_URL` at **build time** via Vite. There are two approaches for production:
+
+1. **Rebuild per environment (recommended for simple setups):** Pass `--build-arg` values to `docker build`
+   and rebuild the image for each environment:
+   ```bash
+   docker build \
+     --build-arg VITE_API_BASE=https://meet.example.com/api \
+     --build-arg VITE_LIVEKIT_URL=wss://livekit.example.com \
+     -t super-meeting/web:prod .
+   ```
+   Update the `Dockerfile` to accept these args with `ARG` / `ENV` before `npm run build`.
+
+2. **Runtime injection via `env.js`:** Serve a `/env.js` file from the control-plane or a ConfigMap-mounted
+   file that sets `window.__ENV__`, and read it in `src/config.ts` at runtime instead of `import.meta.env`.
+
+## 7. LiveKit UDP Port Range
+
+The Helm values expose UDP ports 50000–60000 for RTC media. Ensure your cloud provider's firewall/security
+group allows inbound UDP traffic on this range to the LiveKit node(s).
