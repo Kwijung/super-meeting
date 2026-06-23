@@ -215,12 +215,32 @@ func TestStart_RejectsDuplicate(t *testing.T) {
 func TestHandleEgressEnded_Completes(t *testing.T) {
 	q := newFakeQuerier()
 	q.seedActive("eg_1", "daily")
-	s := NewService(q, &fakeEgress{}, &fakeBroadcaster{}, &fakeStorage{})
+	b := &fakeBroadcaster{}
+	s := NewService(q, &fakeEgress{}, b, &fakeStorage{})
 	if err := s.HandleEgressEnded(context.Background(), "eg_1", "daily/eg_1.mp4", 120, 999, true); err != nil {
 		t.Fatalf("handle: %v", err)
 	}
 	if q.byEgress["eg_1"].status != "completed" {
 		t.Fatalf("expected completed, got %q", q.byEgress["eg_1"].status)
+	}
+	if len(b.calls) != 1 {
+		t.Fatalf("expected recording.ready broadcast, got %d calls", len(b.calls))
+	}
+}
+
+func TestHandleEgressEnded_FailedPath(t *testing.T) {
+	q := newFakeQuerier()
+	q.seedActive("eg_1", "daily")
+	b := &fakeBroadcaster{}
+	s := NewService(q, &fakeEgress{}, b, &fakeStorage{})
+	if err := s.HandleEgressEnded(context.Background(), "eg_1", "", 0, 0, false); err != nil {
+		t.Fatalf("handle: %v", err)
+	}
+	if q.byEgress["eg_1"].status != "failed" {
+		t.Fatalf("expected failed, got %q", q.byEgress["eg_1"].status)
+	}
+	if len(b.calls) != 0 {
+		t.Fatalf("expected no broadcast on failed egress, got %d calls", len(b.calls))
 	}
 }
 

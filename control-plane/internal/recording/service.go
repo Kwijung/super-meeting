@@ -195,11 +195,11 @@ func (s *Service) HandleEgressEnded(ctx context.Context, egressID, storageKey st
 		},
 		DurationSeconds: pgtype.Int4{
 			Int32: int32(durationSec),
-			Valid: true,
+			Valid: ok,
 		},
 		SizeBytes: pgtype.Int8{
 			Int64: sizeBytes,
-			Valid: true,
+			Valid: ok,
 		},
 	}
 
