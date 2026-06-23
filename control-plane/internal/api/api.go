@@ -48,7 +48,11 @@ func createRoomHandler(rooms room.Service) http.HandlerFunc {
 			Name string `json:"name"`
 			Type string `json:"type"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Name == "" {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "bad request"})
+			return
+		}
+		if body.Name == "" {
 			writeJSON(w, 400, map[string]string{"error": "name required"})
 			return
 		}
@@ -71,7 +75,11 @@ func tokenHandler(iss *token.Issuer) http.HandlerFunc {
 		var body struct {
 			Identity string `json:"identity"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Identity == "" {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "bad request"})
+			return
+		}
+		if body.Identity == "" {
 			writeJSON(w, 400, map[string]string{"error": "identity required"})
 			return
 		}

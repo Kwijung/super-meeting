@@ -49,6 +49,13 @@ func TestLogin_OK(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body)
 	}
+	var got map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("failed to unmarshal response: %v", err)
+	}
+	if got["identity"] != "alice" {
+		t.Fatalf("want identity alice, got %q", got["identity"])
+	}
 }
 
 func TestLogin_BadCreds(t *testing.T) {
@@ -66,9 +73,26 @@ func TestCreateRoom_DefaultsToInteractive(t *testing.T) {
 		t.Fatalf("want 201, got %d: %s", rec.Code, rec.Body)
 	}
 	var got map[string]string
-	json.Unmarshal(rec.Body.Bytes(), &got)
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("failed to unmarshal response: %v", err)
+	}
 	if got["type"] != "interactive" {
 		t.Fatalf("want interactive, got %q", got["type"])
+	}
+}
+
+func TestCreateRoom_InvalidTypeDefaultsToInteractive(t *testing.T) {
+	rec := post(t, newTestRouter(), "/api/rooms",
+		map[string]string{"name": "r", "type": "garbage"})
+	if rec.Code != 201 {
+		t.Fatalf("want 201, got %d: %s", rec.Code, rec.Body)
+	}
+	var got map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("failed to unmarshal response: %v", err)
+	}
+	if got["type"] != "interactive" {
+		t.Fatalf("want type interactive, got %q", got["type"])
 	}
 }
 
@@ -79,7 +103,9 @@ func TestIssueToken_OK(t *testing.T) {
 		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body)
 	}
 	var got map[string]string
-	json.Unmarshal(rec.Body.Bytes(), &got)
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("failed to unmarshal response: %v", err)
+	}
 	if got["token"] == "" {
 		t.Fatal("empty token in response")
 	}
