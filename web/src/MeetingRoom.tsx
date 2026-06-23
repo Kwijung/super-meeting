@@ -1,13 +1,16 @@
 import { LiveKitRoom, VideoConference } from "@livekit/components-react";
 import "@livekit/components-styles";
 import { LIVEKIT_URL } from "./api";
+import { ChatPanel } from "./ChatPanel";
 
 type Props = {
   token: string;
+  room: string;
+  identity: string;
   onLeave: () => void;
 };
 
-export function MeetingRoom({ token, onLeave }: Props) {
+export function MeetingRoom({ token, room, identity, onLeave }: Props) {
   return (
     <LiveKitRoom
       token={token}
@@ -15,9 +18,12 @@ export function MeetingRoom({ token, onLeave }: Props) {
       connect={true}
       onDisconnected={onLeave}
       data-lk-theme="default"
-      style={{ height: "100vh" }}
+      style={{ height: "100vh", display: "flex" }}
     >
-      <VideoConference />
+      <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+        <VideoConference />
+      </div>
+      <ChatPanel room={room} identity={identity} />
     </LiveKitRoom>
   );
 }

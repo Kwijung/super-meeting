@@ -3,8 +3,14 @@ import { JoinForm } from "./JoinForm";
 import { MeetingRoom } from "./MeetingRoom";
 import { login, getToken } from "./api";
 
+type Session = {
+  token: string;
+  room: string;
+  identity: string;
+};
+
 export default function App() {
-  const [token, setToken] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
 
@@ -13,8 +19,8 @@ export default function App() {
     setLoading(true);
     try {
       const identity = await login(username, password);
-      const jwt = await getToken(room, identity);
-      setToken(jwt);
+      const token = await getToken(room, identity);
+      setSession({ token, room, identity });
     } catch (err) {
       console.error(err);
       setError("로그인 또는 토큰 발급에 실패했습니다.");
@@ -23,8 +29,15 @@ export default function App() {
     }
   }
 
-  if (token) {
-    return <MeetingRoom token={token} onLeave={() => setToken(null)} />;
+  if (session) {
+    return (
+      <MeetingRoom
+        token={session.token}
+        room={session.room}
+        identity={session.identity}
+        onLeave={() => setSession(null)}
+      />
+    );
   }
   return <JoinForm onJoin={handleJoin} error={error} loading={loading} />;
 }
