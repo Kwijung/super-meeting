@@ -3,6 +3,7 @@ package chat
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -214,6 +215,23 @@ func TestDelete_OwnerOnly_AndToggleReaction(t *testing.T) {
 	}
 	if err := s.ToggleReaction(context.Background(), m.ID, "bob", "👍"); err != nil {
 		t.Fatalf("react remove: %v", err)
+	}
+}
+
+func TestInvalidID_ReturnsErrInvalidID(t *testing.T) {
+	q := newFakeQuerier()
+	b := &fakeBroadcaster{}
+	s := NewService(q, b)
+	const badID = "not-a-uuid"
+
+	if _, err := s.Edit(context.Background(), badID, "alice", "body"); !errors.Is(err, ErrInvalidID) {
+		t.Fatalf("Edit: want ErrInvalidID, got %v", err)
+	}
+	if err := s.Delete(context.Background(), badID, "alice"); !errors.Is(err, ErrInvalidID) {
+		t.Fatalf("Delete: want ErrInvalidID, got %v", err)
+	}
+	if err := s.ToggleReaction(context.Background(), badID, "alice", "👍"); !errors.Is(err, ErrInvalidID) {
+		t.Fatalf("ToggleReaction: want ErrInvalidID, got %v", err)
 	}
 }
 

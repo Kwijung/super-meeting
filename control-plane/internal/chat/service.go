@@ -13,6 +13,9 @@ import (
 // ErrForbidden is returned when the caller is not the message owner.
 var ErrForbidden = errors.New("not message owner")
 
+// ErrInvalidID is returned when the supplied message id is not a valid UUID.
+var ErrInvalidID = errors.New("invalid message id")
+
 // Querier is the subset of db.Queries methods that the Service depends on.
 // *db.Queries must satisfy this interface.
 type Querier interface {
@@ -108,13 +111,16 @@ func (s *Service) History(ctx context.Context, room string, limit int) ([]Messag
 func (s *Service) Edit(ctx context.Context, id, sender, body string) (MessageDTO, error) {
 	uid, err := uuid.Parse(id)
 	if err != nil {
-		return MessageDTO{}, err
+		return MessageDTO{}, ErrInvalidID
 	}
 
 	msg, err := s.q.GetMessage(ctx, uid)
 	if err != nil {
 		return MessageDTO{}, err
 	}
+	// NOTE: `sender` is supplied by the client and not yet tied to an authenticated
+	// principal (Phase 1/2 static-auth limitation; see docs/superpowers/specs/2026-06-23-chat-design.md §5).
+	// SSO will derive identity from the token instead of the request body.
 	if msg.SenderIdentity != sender {
 		return MessageDTO{}, ErrForbidden
 	}
@@ -150,13 +156,16 @@ func (s *Service) Edit(ctx context.Context, id, sender, body string) (MessageDTO
 func (s *Service) Delete(ctx context.Context, id, sender string) error {
 	uid, err := uuid.Parse(id)
 	if err != nil {
-		return err
+		return ErrInvalidID
 	}
 
 	msg, err := s.q.GetMessage(ctx, uid)
 	if err != nil {
 		return err
 	}
+	// NOTE: `sender` is supplied by the client and not yet tied to an authenticated
+	// principal (Phase 1/2 static-auth limitation; see docs/superpowers/specs/2026-06-23-chat-design.md §5).
+	// SSO will derive identity from the token instead of the request body.
 	if msg.SenderIdentity != sender {
 		return ErrForbidden
 	}
@@ -186,7 +195,7 @@ func (s *Service) Delete(ctx context.Context, id, sender string) error {
 func (s *Service) ToggleReaction(ctx context.Context, id, user, emoji string) error {
 	uid, err := uuid.Parse(id)
 	if err != nil {
-		return err
+		return ErrInvalidID
 	}
 
 	// Fetch the message first to confirm it exists and get the room name for broadcast.

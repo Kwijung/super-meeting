@@ -42,6 +42,21 @@ func (f *fakeChat) ToggleReaction(_ context.Context, _, _, _ string) error {
 // forbiddenChat returns ErrForbidden for mutating operations.
 type forbiddenChat struct{ fakeChat }
 
+// invalidIDChat returns ErrInvalidID for mutating operations.
+type invalidIDChat struct{ fakeChat }
+
+func (f *invalidIDChat) Edit(_ context.Context, _, _, _ string) (chat.MessageDTO, error) {
+	return chat.MessageDTO{}, chat.ErrInvalidID
+}
+
+func (f *invalidIDChat) Delete(_ context.Context, _, _ string) error {
+	return chat.ErrInvalidID
+}
+
+func (f *invalidIDChat) ToggleReaction(_ context.Context, _, _, _ string) error {
+	return chat.ErrInvalidID
+}
+
 func (f *forbiddenChat) Edit(_ context.Context, _, _, _ string) (chat.MessageDTO, error) {
 	return chat.MessageDTO{}, chat.ErrForbidden
 }
@@ -268,6 +283,36 @@ func TestToggleReaction_BadJSON_400(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	newTestRouter().ServeHTTP(rec, req)
+	if rec.Code != 400 {
+		t.Fatalf("want 400, got %d: %s", rec.Code, rec.Body)
+	}
+}
+
+// --- ErrInvalidID → 400 ---
+
+func routerWithInvalidID() http.Handler {
+	return newTestRouterWithChat(&invalidIDChat{})
+}
+
+func TestEditMessage_InvalidID_400(t *testing.T) {
+	rec := patch(t, routerWithInvalidID(), "/api/messages/not-a-uuid",
+		map[string]string{"sender": "alice", "body": "x"})
+	if rec.Code != 400 {
+		t.Fatalf("want 400, got %d: %s", rec.Code, rec.Body)
+	}
+}
+
+func TestDeleteMessage_InvalidID_400(t *testing.T) {
+	rec := del(t, routerWithInvalidID(), "/api/messages/not-a-uuid",
+		map[string]string{"sender": "alice"})
+	if rec.Code != 400 {
+		t.Fatalf("want 400, got %d: %s", rec.Code, rec.Body)
+	}
+}
+
+func TestToggleReaction_InvalidID_400(t *testing.T) {
+	rec := put(t, routerWithInvalidID(), "/api/messages/not-a-uuid/reactions",
+		map[string]string{"user": "alice", "emoji": "👍"})
 	if rec.Code != 400 {
 		t.Fatalf("want 400, got %d: %s", rec.Code, rec.Body)
 	}

@@ -96,6 +96,10 @@ func editMessageHandler(cs chatService) http.HandlerFunc {
 				writeJSON(w, 403, map[string]string{"error": "forbidden"})
 				return
 			}
+			if errors.Is(err, chat.ErrInvalidID) {
+				writeJSON(w, 400, map[string]string{"error": "invalid message id"})
+				return
+			}
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
 			return
 		}
@@ -120,6 +124,10 @@ func deleteMessageHandler(cs chatService) http.HandlerFunc {
 		if err := cs.Delete(r.Context(), id, body.Sender); err != nil {
 			if errors.Is(err, chat.ErrForbidden) {
 				writeJSON(w, 403, map[string]string{"error": "forbidden"})
+				return
+			}
+			if errors.Is(err, chat.ErrInvalidID) {
+				writeJSON(w, 400, map[string]string{"error": "invalid message id"})
 				return
 			}
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
@@ -149,6 +157,10 @@ func reactionHandler(cs chatService) http.HandlerFunc {
 			return
 		}
 		if err := cs.ToggleReaction(r.Context(), id, body.User, body.Emoji); err != nil {
+			if errors.Is(err, chat.ErrInvalidID) {
+				writeJSON(w, 400, map[string]string{"error": "invalid message id"})
+				return
+			}
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
 			return
 		}
