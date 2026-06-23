@@ -1,13 +1,18 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/iacloud/super-meeting/control-plane/internal/api"
 	"github.com/iacloud/super-meeting/control-plane/internal/auth"
+	"github.com/iacloud/super-meeting/control-plane/internal/chat"
 	"github.com/iacloud/super-meeting/control-plane/internal/config"
+	"github.com/iacloud/super-meeting/control-plane/internal/db"
 	"github.com/iacloud/super-meeting/control-plane/internal/room"
 	"github.com/iacloud/super-meeting/control-plane/internal/token"
 )
@@ -21,11 +26,20 @@ func main() {
 		os.Exit(1)
 	}
 
+	conn, err := pgx.Connect(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		logger.Error("db connect", "err", err)
+		os.Exit(1)
+	}
+	defer conn.Close(context.Background())
+
 	a := auth.NewStaticAuth(os.Getenv("AUTH_USERS"))
 	rooms := room.NewLiveKitService(cfg.LiveKitURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
 	iss := token.NewIssuer(cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
+	broadcaster := chat.NewLiveKitBroadcaster(cfg.LiveKitURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
+	chatSvc := chat.NewService(db.New(conn), broadcaster)
 
-	handler := api.NewRouter(a, rooms, iss, logger)
+	handler := api.NewRouter(a, rooms, iss, logger, chatSvc)
 
 	logger.Info("listening", "addr", cfg.HTTPAddr)
 	if err := http.ListenAndServe(cfg.HTTPAddr, handler); err != nil {

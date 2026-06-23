@@ -13,12 +13,17 @@ import (
 	"github.com/iacloud/super-meeting/control-plane/internal/token"
 )
 
-func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logger *slog.Logger) http.Handler {
+func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logger *slog.Logger, chat chatService) http.Handler {
 	r := chi.NewRouter()
 	r.Post("/api/login", loginHandler(a))
 	r.Post("/api/rooms", createRoomHandler(rooms))
 	r.Post("/api/rooms/{room}/token", tokenHandler(iss))
 	r.Post("/webhook/livekit", webhookHandler(logger))
+	r.Post("/api/rooms/{room}/messages", postMessageHandler(chat))
+	r.Get("/api/rooms/{room}/messages", historyHandler(chat))
+	r.Patch("/api/messages/{id}", editMessageHandler(chat))
+	r.Delete("/api/messages/{id}", deleteMessageHandler(chat))
+	r.Put("/api/messages/{id}/reactions", reactionHandler(chat))
 	return r
 }
 

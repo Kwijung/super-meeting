@@ -32,7 +32,7 @@ func (f *fakeRooms) Delete(context.Context, string) error      { return nil }
 
 func newTestRouter() http.Handler {
 	iss := token.NewIssuer("k", "secret-32-chars-xxxxxxxxxxxxxxxxx")
-	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)), &fakeChat{})
 }
 
 func post(t *testing.T, h http.Handler, path string, body any) *httptest.ResponseRecorder {
