@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"errors"
 	"log"
 	"time"
 
@@ -9,12 +10,20 @@ import (
 	"github.com/iacloud/super-meeting/control-plane/internal/db"
 )
 
+// ErrForbidden is returned when the caller is not the message owner.
+var ErrForbidden = errors.New("not message owner")
+
 // Querier is the subset of db.Queries methods that the Service depends on.
 // *db.Queries must satisfy this interface.
 type Querier interface {
 	CreateMessage(ctx context.Context, arg db.CreateMessageParams) (db.Message, error)
 	ListMessages(ctx context.Context, arg db.ListMessagesParams) ([]db.Message, error)
 	ListReactions(ctx context.Context, messageID uuid.UUID) ([]db.MessageReaction, error)
+	GetMessage(ctx context.Context, id uuid.UUID) (db.Message, error)
+	UpdateMessageBody(ctx context.Context, arg db.UpdateMessageBodyParams) (db.Message, error)
+	SoftDeleteMessage(ctx context.Context, id uuid.UUID) (db.Message, error)
+	AddReaction(ctx context.Context, arg db.AddReactionParams) error
+	RemoveReaction(ctx context.Context, arg db.RemoveReactionParams) error
 }
 
 // Compile-time assertion: *db.Queries must satisfy Querier.
@@ -92,6 +101,154 @@ func (s *Service) History(ctx context.Context, room string, limit int) ([]Messag
 	}
 
 	return dtos, nil
+}
+
+// Edit updates the body of a message. Only the original sender may edit.
+// On success it broadcasts a message.edited event (DB-first).
+func (s *Service) Edit(ctx context.Context, id, sender, body string) (MessageDTO, error) {
+	uid, err := uuid.Parse(id)
+	if err != nil {
+		return MessageDTO{}, err
+	}
+
+	msg, err := s.q.GetMessage(ctx, uid)
+	if err != nil {
+		return MessageDTO{}, err
+	}
+	if msg.SenderIdentity != sender {
+		return MessageDTO{}, ErrForbidden
+	}
+
+	updated, err := s.q.UpdateMessageBody(ctx, db.UpdateMessageBodyParams{
+		ID:   uid,
+		Body: body,
+	})
+	if err != nil {
+		return MessageDTO{}, err
+	}
+
+	rxRows, err := s.q.ListReactions(ctx, uid)
+	if err != nil {
+		return MessageDTO{}, err
+	}
+	dto := messageToDTO(updated, rxRows)
+
+	payload, err := marshalEvent(evtEdited, dto)
+	if err != nil {
+		log.Printf("chat: marshal event: %v", err)
+	} else {
+		if berr := s.b.Broadcast(ctx, dto.Room, payload); berr != nil {
+			log.Printf("chat: broadcast message.edited: %v", berr)
+		}
+	}
+
+	return dto, nil
+}
+
+// Delete soft-deletes a message. Only the original sender may delete.
+// On success it broadcasts a message.deleted event (DB-first).
+func (s *Service) Delete(ctx context.Context, id, sender string) error {
+	uid, err := uuid.Parse(id)
+	if err != nil {
+		return err
+	}
+
+	msg, err := s.q.GetMessage(ctx, uid)
+	if err != nil {
+		return err
+	}
+	if msg.SenderIdentity != sender {
+		return ErrForbidden
+	}
+
+	deleted, err := s.q.SoftDeleteMessage(ctx, uid)
+	if err != nil {
+		return err
+	}
+
+	payload, err := marshalEvent(evtDeleted, struct {
+		ID string `json:"id"`
+	}{ID: deleted.ID.String()})
+	if err != nil {
+		log.Printf("chat: marshal event: %v", err)
+	} else {
+		if berr := s.b.Broadcast(ctx, deleted.RoomName, payload); berr != nil {
+			log.Printf("chat: broadcast message.deleted: %v", berr)
+		}
+	}
+
+	return nil
+}
+
+// ToggleReaction adds or removes a (user, emoji) reaction on a message.
+// If the reaction already exists it is removed; otherwise it is added.
+// On success it broadcasts a reaction.changed event (DB-first).
+func (s *Service) ToggleReaction(ctx context.Context, id, user, emoji string) error {
+	uid, err := uuid.Parse(id)
+	if err != nil {
+		return err
+	}
+
+	rxRows, err := s.q.ListReactions(ctx, uid)
+	if err != nil {
+		return err
+	}
+
+	exists := false
+	for _, r := range rxRows {
+		if r.UserIdentity == user && r.Emoji == emoji {
+			exists = true
+			break
+		}
+	}
+
+	if exists {
+		if err := s.q.RemoveReaction(ctx, db.RemoveReactionParams{
+			MessageID:    uid,
+			UserIdentity: user,
+			Emoji:        emoji,
+		}); err != nil {
+			return err
+		}
+	} else {
+		if err := s.q.AddReaction(ctx, db.AddReactionParams{
+			MessageID:    uid,
+			UserIdentity: user,
+			Emoji:        emoji,
+		}); err != nil {
+			return err
+		}
+	}
+
+	// Re-aggregate reactions after the change.
+	updatedRx, err := s.q.ListReactions(ctx, uid)
+	if err != nil {
+		return err
+	}
+	reactions := make(map[string][]string)
+	for _, r := range updatedRx {
+		reactions[r.Emoji] = append(reactions[r.Emoji], r.UserIdentity)
+	}
+
+	// Fetch the message to get the room name for broadcast.
+	msg, err := s.q.GetMessage(ctx, uid)
+	if err != nil {
+		return err
+	}
+
+	payload, err := marshalEvent(evtReaction, struct {
+		ID        string              `json:"id"`
+		Reactions map[string][]string `json:"reactions"`
+	}{ID: id, Reactions: reactions})
+	if err != nil {
+		log.Printf("chat: marshal event: %v", err)
+	} else {
+		if berr := s.b.Broadcast(ctx, msg.RoomName, payload); berr != nil {
+			log.Printf("chat: broadcast reaction.changed: %v", berr)
+		}
+	}
+
+	return nil
 }
 
 // messageToDTO converts a sqlc db.Message (and its reactions) to a MessageDTO.

@@ -3,6 +3,7 @@ package chat
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -57,6 +58,64 @@ func (f *fakeQuerier) ListMessages(_ context.Context, arg db.ListMessagesParams)
 
 func (f *fakeQuerier) ListReactions(_ context.Context, messageID uuid.UUID) ([]db.MessageReaction, error) {
 	return f.reactions[messageID], nil
+}
+
+func (f *fakeQuerier) GetMessage(_ context.Context, id uuid.UUID) (db.Message, error) {
+	for _, m := range f.messages {
+		if m.ID == id {
+			return m, nil
+		}
+	}
+	return db.Message{}, fmt.Errorf("message not found: %s", id)
+}
+
+func (f *fakeQuerier) UpdateMessageBody(_ context.Context, arg db.UpdateMessageBodyParams) (db.Message, error) {
+	for i, m := range f.messages {
+		if m.ID == arg.ID {
+			f.messages[i].Body = arg.Body
+			now := time.Now()
+			f.messages[i].EditedAt = pgtype.Timestamptz{Time: now, Valid: true}
+			return f.messages[i], nil
+		}
+	}
+	return db.Message{}, fmt.Errorf("message not found: %s", arg.ID)
+}
+
+func (f *fakeQuerier) SoftDeleteMessage(_ context.Context, id uuid.UUID) (db.Message, error) {
+	for i, m := range f.messages {
+		if m.ID == id {
+			now := time.Now()
+			f.messages[i].DeletedAt = pgtype.Timestamptz{Time: now, Valid: true}
+			return f.messages[i], nil
+		}
+	}
+	return db.Message{}, fmt.Errorf("message not found: %s", id)
+}
+
+func (f *fakeQuerier) AddReaction(_ context.Context, arg db.AddReactionParams) error {
+	for _, r := range f.reactions[arg.MessageID] {
+		if r.UserIdentity == arg.UserIdentity && r.Emoji == arg.Emoji {
+			return nil // ON CONFLICT DO NOTHING
+		}
+	}
+	f.reactions[arg.MessageID] = append(f.reactions[arg.MessageID], db.MessageReaction{
+		MessageID:    arg.MessageID,
+		UserIdentity: arg.UserIdentity,
+		Emoji:        arg.Emoji,
+	})
+	return nil
+}
+
+func (f *fakeQuerier) RemoveReaction(_ context.Context, arg db.RemoveReactionParams) error {
+	rxs := f.reactions[arg.MessageID]
+	filtered := rxs[:0]
+	for _, r := range rxs {
+		if !(r.UserIdentity == arg.UserIdentity && r.Emoji == arg.Emoji) {
+			filtered = append(filtered, r)
+		}
+	}
+	f.reactions[arg.MessageID] = filtered
+	return nil
 }
 
 // Tests
@@ -115,6 +174,46 @@ func TestHistory_ReturnsDTOs(t *testing.T) {
 	// History should be ascending order (oldest first)
 	if history[0].Body != "first" {
 		t.Fatalf("expected first message first, got %q", history[0].Body)
+	}
+}
+
+func TestEdit_OwnerOnly(t *testing.T) {
+	q := newFakeQuerier()
+	b := &fakeBroadcaster{}
+	s := NewService(q, b)
+	m, _ := s.Create(context.Background(), "daily", "alice", "orig")
+
+	if _, err := s.Edit(context.Background(), m.ID, "bob", "hacked"); err != ErrForbidden {
+		t.Fatalf("expected ErrForbidden for non-owner, got %v", err)
+	}
+	edited, err := s.Edit(context.Background(), m.ID, "alice", "fixed")
+	if err != nil || edited.Body != "fixed" || edited.EditedAt == nil {
+		t.Fatalf("owner edit failed: %+v err=%v", edited, err)
+	}
+	// 편집은 message.edited 를 broadcast (create 1 + edit 1 = 2)
+	if len(b.calls) != 2 {
+		t.Fatalf("expected 2 broadcasts, got %d", len(b.calls))
+	}
+}
+
+func TestDelete_OwnerOnly_AndToggleReaction(t *testing.T) {
+	q := newFakeQuerier()
+	b := &fakeBroadcaster{}
+	s := NewService(q, b)
+	m, _ := s.Create(context.Background(), "daily", "alice", "x")
+
+	if err := s.Delete(context.Background(), m.ID, "bob"); err != ErrForbidden {
+		t.Fatalf("expected ErrForbidden, got %v", err)
+	}
+	if err := s.Delete(context.Background(), m.ID, "alice"); err != nil {
+		t.Fatalf("owner delete: %v", err)
+	}
+	// 리액션 토글: 추가 후 제거
+	if err := s.ToggleReaction(context.Background(), m.ID, "bob", "👍"); err != nil {
+		t.Fatalf("react add: %v", err)
+	}
+	if err := s.ToggleReaction(context.Background(), m.ID, "bob", "👍"); err != nil {
+		t.Fatalf("react remove: %v", err)
 	}
 }
 
