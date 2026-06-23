@@ -4,6 +4,8 @@ import type { ReceivedDataMessage } from "@livekit/components-core";
 import { type ChatMessage, applyEvent } from "./chat";
 import { listMessages, sendMessage, editMessage, deleteMessage, toggleReaction } from "./api";
 
+const decoder = new TextDecoder();
+
 type Props = {
   room: string;
   identity: string;
@@ -36,10 +38,29 @@ export function ChatPanel({ room, identity }: Props) {
   const [editBody, setEditBody] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const pendingEvents = useRef<unknown[]>([]);
+  const seeded = useRef(false);
 
-  // Seed state from REST on mount
+  // Seed state from REST on mount; buffer live events that arrive before snapshot
   useEffect(() => {
-    listMessages(room).then((msgs) => setMessages(msgs)).catch(console.error);
+    // Reset buffer state on room change so a new snapshot seeds correctly
+    seeded.current = false;
+    pendingEvents.current = [];
+
+    let cancelled = false;
+    listMessages(room)
+      .then((msgs) => {
+        if (cancelled) return;
+        let state = msgs;
+        for (const ev of pendingEvents.current) state = applyEvent(state, ev);
+        pendingEvents.current = [];
+        seeded.current = true;
+        setMessages(state);
+      })
+      .catch(console.error);
+    return () => {
+      cancelled = true;
+    };
   }, [room]);
 
   // Auto-scroll to bottom on new messages
@@ -50,9 +71,12 @@ export function ChatPanel({ room, identity }: Props) {
   // Subscribe to LiveKit data channel — receive-only
   const handleDataMessage = useCallback((msg: ReceivedDataMessage) => {
     try {
-      const text = new TextDecoder().decode(msg.payload);
-      const event = JSON.parse(text);
-      setMessages((prev) => applyEvent(prev, event));
+      const event = JSON.parse(decoder.decode(msg.payload));
+      if (seeded.current) {
+        setMessages((prev) => applyEvent(prev, event));
+      } else {
+        pendingEvents.current.push(event);
+      }
     } catch {
       // ignore malformed payloads
     }
