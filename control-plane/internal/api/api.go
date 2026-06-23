@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -12,11 +13,12 @@ import (
 	"github.com/iacloud/super-meeting/control-plane/internal/token"
 )
 
-func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer) http.Handler {
+func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logger *slog.Logger) http.Handler {
 	r := chi.NewRouter()
 	r.Post("/api/login", loginHandler(a))
 	r.Post("/api/rooms", createRoomHandler(rooms))
 	r.Post("/api/rooms/{room}/token", tokenHandler(iss))
+	r.Post("/webhook/livekit", webhookHandler(logger))
 	return r
 }
 
