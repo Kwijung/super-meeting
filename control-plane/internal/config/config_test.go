@@ -56,7 +56,7 @@ func TestLoad_MissingRequiredFails(t *testing.T) {
 		"MINIO_SECRET_KEY":   "minioadmin",
 		"MINIO_BUCKET":       "recordings",
 	}
-	for _, missing := range []string{"LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "DATABASE_URL"} {
+	for _, missing := range []string{"LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "DATABASE_URL", "MINIO_ENDPOINT", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY", "MINIO_BUCKET"} {
 		t.Run("missing_"+missing, func(t *testing.T) {
 			for k, v := range base {
 				if k == missing {
