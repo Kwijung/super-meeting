@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -21,7 +22,7 @@ func webhookHandler(logger *slog.Logger, rec recordingService, apiKey, apiSecret
 
 		switch event.Event {
 		case webhook.EventEgressEnded:
-			handleEgressEnded(r, logger, rec, event)
+			handleEgressEnded(r.Context(), logger, rec, event)
 		case webhook.EventEgressStarted, webhook.EventEgressUpdated:
 			logger.Info("livekit webhook: egress event", "event", event.Event)
 		default:
@@ -32,7 +33,7 @@ func webhookHandler(logger *slog.Logger, rec recordingService, apiKey, apiSecret
 	}
 }
 
-func handleEgressEnded(r *http.Request, logger *slog.Logger, rec recordingService, event *livekit.WebhookEvent) {
+func handleEgressEnded(ctx context.Context, logger *slog.Logger, rec recordingService, event *livekit.WebhookEvent) {
 	info := event.EgressInfo
 	if info == nil {
 		logger.Warn("livekit webhook: egress_ended missing EgressInfo")
@@ -49,17 +50,18 @@ func handleEgressEnded(r *http.Request, logger *slog.Logger, rec recordingServic
 
 	if results := info.GetFileResults(); len(results) > 0 {
 		f := results[0]
-		// Prefer Location (full path/object key); fall back to Filename.
-		storageKey = f.GetLocation()
+		// Filename is the bucket-relative object key that MinIO presigning needs.
+		// Location may be a full URI (e.g. s3://bucket/room/uuid.mp4), so use it only as fallback.
+		storageKey = f.GetFilename()
 		if storageKey == "" {
-			storageKey = f.GetFilename()
+			storageKey = f.GetLocation()
 		}
 		// Duration is in seconds per the LiveKit proto definition.
 		durationSec = int(f.GetDuration())
 		sizeBytes = f.GetSize()
 	}
 
-	if err := rec.HandleEgressEnded(r.Context(), egressID, storageKey, durationSec, sizeBytes, ok); err != nil {
+	if err := rec.HandleEgressEnded(ctx, egressID, storageKey, durationSec, sizeBytes, ok); err != nil {
 		logger.Error("livekit webhook: HandleEgressEnded failed", "egressID", egressID, "err", err)
 	}
 }
