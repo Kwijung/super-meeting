@@ -22,13 +22,14 @@ func Load() (*Config, error) {
 	if cfg.HTTPAddr == "" {
 		cfg.HTTPAddr = ":8080"
 	}
-	for name, v := range map[string]string{
-		"LIVEKIT_URL":        cfg.LiveKitURL,
-		"LIVEKIT_API_KEY":    cfg.LiveKitAPIKey,
-		"LIVEKIT_API_SECRET": cfg.LiveKitAPISecret,
-	} {
-		if v == "" {
-			return nil, fmt.Errorf("missing required env %s", name)
+	required := []struct{ name, val string }{
+		{"LIVEKIT_URL", cfg.LiveKitURL},
+		{"LIVEKIT_API_KEY", cfg.LiveKitAPIKey},
+		{"LIVEKIT_API_SECRET", cfg.LiveKitAPISecret},
+	}
+	for _, r := range required {
+		if r.val == "" {
+			return nil, fmt.Errorf("missing required env %s", r.name)
 		}
 	}
 	return cfg, nil
