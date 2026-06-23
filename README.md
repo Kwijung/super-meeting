@@ -28,6 +28,7 @@ docker compose up -d
 이 명령어는 다음을 실행합니다:
 - **LiveKit 서버**: `ws://localhost:7880` (WebSocket) / `http://localhost:7880` (HTTP)
 - **Redis**: `localhost:6379`
+- **RTC 미디어**: Host UDP 포트 52000-52100 (WebRTC ICE 후보자용, 기본값 50000-50100에서 로컬 충돌 회피 조정됨)
 
 ### 인프라 상태 확인
 
