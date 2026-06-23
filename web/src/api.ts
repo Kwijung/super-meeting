@@ -1,16 +1,24 @@
+import { type ChatMessage, fromServerDTO } from "./chat";
+
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 export const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL ?? "ws://localhost:7880";
 
-async function postJSON(path: string, body: unknown): Promise<any> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+async function requestJSON(path: string, method: string, body?: unknown): Promise<any> {
+  const init: RequestInit = { method };
+  if (body !== undefined) {
+    init.headers = { "Content-Type": "application/json" };
+    init.body = JSON.stringify(body);
+  }
+  const res = await fetch(`${API_BASE}${path}`, init);
   if (!res.ok) {
     throw new Error(`request failed: ${res.status}`);
   }
+  if (res.status === 204) return undefined;
   return res.json();
+}
+
+function postJSON(path: string, body: unknown): Promise<any> {
+  return requestJSON(path, "POST", body);
 }
 
 export async function login(username: string, password: string): Promise<string> {
@@ -21,4 +29,30 @@ export async function login(username: string, password: string): Promise<string>
 export async function getToken(room: string, identity: string): Promise<string> {
   const data = await postJSON(`/api/rooms/${encodeURIComponent(room)}/token`, { identity });
   return data.token;
+}
+
+// --- Chat API ---
+
+export async function sendMessage(room: string, sender: string, body: string): Promise<ChatMessage> {
+  const raw = await postJSON(`/api/rooms/${encodeURIComponent(room)}/messages`, { sender, body });
+  return fromServerDTO(raw);
+}
+
+export async function listMessages(room: string, limit?: number): Promise<ChatMessage[]> {
+  const qs = limit !== undefined ? `?limit=${encodeURIComponent(limit)}` : "";
+  const raw = await requestJSON(`/api/rooms/${encodeURIComponent(room)}/messages${qs}`, "GET");
+  return (raw as Record<string, unknown>[]).map(fromServerDTO);
+}
+
+export async function editMessage(id: string, sender: string, body: string): Promise<ChatMessage> {
+  const raw = await requestJSON(`/api/messages/${encodeURIComponent(id)}`, "PATCH", { sender, body });
+  return fromServerDTO(raw);
+}
+
+export async function deleteMessage(id: string, sender: string): Promise<void> {
+  await requestJSON(`/api/messages/${encodeURIComponent(id)}`, "DELETE", { sender });
+}
+
+export async function toggleReaction(id: string, user: string, emoji: string): Promise<void> {
+  await requestJSON(`/api/messages/${encodeURIComponent(id)}/reactions`, "PUT", { user, emoji });
 }
