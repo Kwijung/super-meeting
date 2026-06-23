@@ -6,13 +6,11 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/iacloud/super-meeting/control-plane/internal/api"
 	"github.com/iacloud/super-meeting/control-plane/internal/auth"
 	"github.com/iacloud/super-meeting/control-plane/internal/chat"
 	"github.com/iacloud/super-meeting/control-plane/internal/config"
-	"github.com/iacloud/super-meeting/control-plane/internal/db"
+	dbpkg "github.com/iacloud/super-meeting/control-plane/internal/db"
 	"github.com/iacloud/super-meeting/control-plane/internal/room"
 	"github.com/iacloud/super-meeting/control-plane/internal/token"
 )
@@ -26,18 +24,24 @@ func main() {
 		os.Exit(1)
 	}
 
-	conn, err := pgx.Connect(context.Background(), cfg.DatabaseURL)
+	if err := dbpkg.Migrate(cfg.DatabaseURL); err != nil {
+		logger.Error("migrate", "err", err)
+		os.Exit(1)
+	}
+
+	ctx := context.Background()
+	pool, err := dbpkg.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
 		logger.Error("db connect", "err", err)
 		os.Exit(1)
 	}
-	defer conn.Close(context.Background())
+	defer pool.Close()
 
 	a := auth.NewStaticAuth(os.Getenv("AUTH_USERS"))
 	rooms := room.NewLiveKitService(cfg.LiveKitURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
 	iss := token.NewIssuer(cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
 	broadcaster := chat.NewLiveKitBroadcaster(cfg.LiveKitURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
-	chatSvc := chat.NewService(db.New(conn), broadcaster)
+	chatSvc := chat.NewService(dbpkg.New(pool), broadcaster)
 
 	handler := api.NewRouter(a, rooms, iss, logger, chatSvc)
 
