@@ -3,6 +3,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+ARG VITE_API_BASE=http://localhost:8080
+ARG VITE_LIVEKIT_URL=ws://localhost:7880
+ENV VITE_API_BASE=$VITE_API_BASE
+ENV VITE_LIVEKIT_URL=$VITE_LIVEKIT_URL
 RUN npm run build
 
 FROM nginx:1.27-alpine
