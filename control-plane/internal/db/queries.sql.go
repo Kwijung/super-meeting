@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const addReaction = `-- name: AddReaction :exec
@@ -26,6 +27,56 @@ type AddReactionParams struct {
 func (q *Queries) AddReaction(ctx context.Context, arg AddReactionParams) error {
 	_, err := q.db.Exec(ctx, addReaction, arg.MessageID, arg.UserIdentity, arg.Emoji)
 	return err
+}
+
+const completeRecording = `-- name: CompleteRecording :one
+UPDATE recordings
+SET status = $2, storage_key = $3, duration_seconds = $4, size_bytes = $5, ended_at = now()
+WHERE egress_id = $1
+RETURNING id, room_name, egress_id, status, storage_key, started_by, started_at, ended_at, duration_seconds, size_bytes
+`
+
+type CompleteRecordingParams struct {
+	EgressID        string      `json:"egress_id"`
+	Status          string      `json:"status"`
+	StorageKey      pgtype.Text `json:"storage_key"`
+	DurationSeconds pgtype.Int4 `json:"duration_seconds"`
+	SizeBytes       pgtype.Int8 `json:"size_bytes"`
+}
+
+func (q *Queries) CompleteRecording(ctx context.Context, arg CompleteRecordingParams) (Recording, error) {
+	row := q.db.QueryRow(ctx, completeRecording,
+		arg.EgressID,
+		arg.Status,
+		arg.StorageKey,
+		arg.DurationSeconds,
+		arg.SizeBytes,
+	)
+	var i Recording
+	err := row.Scan(
+		&i.ID,
+		&i.RoomName,
+		&i.EgressID,
+		&i.Status,
+		&i.StorageKey,
+		&i.StartedBy,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSeconds,
+		&i.SizeBytes,
+	)
+	return i, err
+}
+
+const countActiveByRoom = `-- name: CountActiveByRoom :one
+SELECT count(*) FROM recordings WHERE room_name = $1 AND status IN ('active', 'stopping')
+`
+
+func (q *Queries) CountActiveByRoom(ctx context.Context, roomName string) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveByRoom, roomName)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const createMessage = `-- name: CreateMessage :one
@@ -61,6 +112,42 @@ func (q *Queries) CreateMessage(ctx context.Context, arg CreateMessageParams) (M
 	return i, err
 }
 
+const createRecording = `-- name: CreateRecording :one
+INSERT INTO recordings (id, room_name, egress_id, started_by)
+VALUES ($1, $2, $3, $4)
+RETURNING id, room_name, egress_id, status, storage_key, started_by, started_at, ended_at, duration_seconds, size_bytes
+`
+
+type CreateRecordingParams struct {
+	ID        uuid.UUID `json:"id"`
+	RoomName  string    `json:"room_name"`
+	EgressID  string    `json:"egress_id"`
+	StartedBy string    `json:"started_by"`
+}
+
+func (q *Queries) CreateRecording(ctx context.Context, arg CreateRecordingParams) (Recording, error) {
+	row := q.db.QueryRow(ctx, createRecording,
+		arg.ID,
+		arg.RoomName,
+		arg.EgressID,
+		arg.StartedBy,
+	)
+	var i Recording
+	err := row.Scan(
+		&i.ID,
+		&i.RoomName,
+		&i.EgressID,
+		&i.Status,
+		&i.StorageKey,
+		&i.StartedBy,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSeconds,
+		&i.SizeBytes,
+	)
+	return i, err
+}
+
 const getMessage = `-- name: GetMessage :one
 SELECT id, room_name, sender_identity, body, created_at, edited_at, deleted_at FROM messages WHERE id = $1
 `
@@ -76,6 +163,50 @@ func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (Message, error)
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getRecording = `-- name: GetRecording :one
+SELECT id, room_name, egress_id, status, storage_key, started_by, started_at, ended_at, duration_seconds, size_bytes FROM recordings WHERE id = $1
+`
+
+func (q *Queries) GetRecording(ctx context.Context, id uuid.UUID) (Recording, error) {
+	row := q.db.QueryRow(ctx, getRecording, id)
+	var i Recording
+	err := row.Scan(
+		&i.ID,
+		&i.RoomName,
+		&i.EgressID,
+		&i.Status,
+		&i.StorageKey,
+		&i.StartedBy,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSeconds,
+		&i.SizeBytes,
+	)
+	return i, err
+}
+
+const getRecordingByEgressID = `-- name: GetRecordingByEgressID :one
+SELECT id, room_name, egress_id, status, storage_key, started_by, started_at, ended_at, duration_seconds, size_bytes FROM recordings WHERE egress_id = $1
+`
+
+func (q *Queries) GetRecordingByEgressID(ctx context.Context, egressID string) (Recording, error) {
+	row := q.db.QueryRow(ctx, getRecordingByEgressID, egressID)
+	var i Recording
+	err := row.Scan(
+		&i.ID,
+		&i.RoomName,
+		&i.EgressID,
+		&i.Status,
+		&i.StorageKey,
+		&i.StartedBy,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSeconds,
+		&i.SizeBytes,
 	)
 	return i, err
 }
@@ -144,6 +275,41 @@ func (q *Queries) ListReactions(ctx context.Context, messageID uuid.UUID) ([]Mes
 	return items, nil
 }
 
+const listRecordingsByRoom = `-- name: ListRecordingsByRoom :many
+SELECT id, room_name, egress_id, status, storage_key, started_by, started_at, ended_at, duration_seconds, size_bytes FROM recordings WHERE room_name = $1 ORDER BY started_at DESC
+`
+
+func (q *Queries) ListRecordingsByRoom(ctx context.Context, roomName string) ([]Recording, error) {
+	rows, err := q.db.Query(ctx, listRecordingsByRoom, roomName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Recording
+	for rows.Next() {
+		var i Recording
+		if err := rows.Scan(
+			&i.ID,
+			&i.RoomName,
+			&i.EgressID,
+			&i.Status,
+			&i.StorageKey,
+			&i.StartedBy,
+			&i.StartedAt,
+			&i.EndedAt,
+			&i.DurationSeconds,
+			&i.SizeBytes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const removeReaction = `-- name: RemoveReaction :exec
 DELETE FROM message_reactions
 WHERE message_id = $1 AND user_identity = $2 AND emoji = $3
@@ -158,6 +324,33 @@ type RemoveReactionParams struct {
 func (q *Queries) RemoveReaction(ctx context.Context, arg RemoveReactionParams) error {
 	_, err := q.db.Exec(ctx, removeReaction, arg.MessageID, arg.UserIdentity, arg.Emoji)
 	return err
+}
+
+const setRecordingStatus = `-- name: SetRecordingStatus :one
+UPDATE recordings SET status = $2 WHERE id = $1 RETURNING id, room_name, egress_id, status, storage_key, started_by, started_at, ended_at, duration_seconds, size_bytes
+`
+
+type SetRecordingStatusParams struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+}
+
+func (q *Queries) SetRecordingStatus(ctx context.Context, arg SetRecordingStatusParams) (Recording, error) {
+	row := q.db.QueryRow(ctx, setRecordingStatus, arg.ID, arg.Status)
+	var i Recording
+	err := row.Scan(
+		&i.ID,
+		&i.RoomName,
+		&i.EgressID,
+		&i.Status,
+		&i.StorageKey,
+		&i.StartedBy,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSeconds,
+		&i.SizeBytes,
+	)
+	return i, err
 }
 
 const softDeleteMessage = `-- name: SoftDeleteMessage :one

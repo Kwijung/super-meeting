@@ -33,3 +33,29 @@ WHERE message_id = $1 AND user_identity = $2 AND emoji = $3;
 
 -- name: ListReactions :many
 SELECT * FROM message_reactions WHERE message_id = $1;
+
+-- name: CreateRecording :one
+INSERT INTO recordings (id, room_name, egress_id, started_by)
+VALUES ($1, $2, $3, $4)
+RETURNING *;
+
+-- name: GetRecordingByEgressID :one
+SELECT * FROM recordings WHERE egress_id = $1;
+
+-- name: GetRecording :one
+SELECT * FROM recordings WHERE id = $1;
+
+-- name: ListRecordingsByRoom :many
+SELECT * FROM recordings WHERE room_name = $1 ORDER BY started_at DESC;
+
+-- name: SetRecordingStatus :one
+UPDATE recordings SET status = $2 WHERE id = $1 RETURNING *;
+
+-- name: CompleteRecording :one
+UPDATE recordings
+SET status = $2, storage_key = $3, duration_seconds = $4, size_bytes = $5, ended_at = now()
+WHERE egress_id = $1
+RETURNING *;
+
+-- name: CountActiveByRoom :one
+SELECT count(*) FROM recordings WHERE room_name = $1 AND status IN ('active', 'stopping');

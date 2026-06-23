@@ -24,3 +24,16 @@ type MessageReaction struct {
 	UserIdentity string    `json:"user_identity"`
 	Emoji        string    `json:"emoji"`
 }
+
+type Recording struct {
+	ID              uuid.UUID          `json:"id"`
+	RoomName        string             `json:"room_name"`
+	EgressID        string             `json:"egress_id"`
+	Status          string             `json:"status"`
+	StorageKey      pgtype.Text        `json:"storage_key"`
+	StartedBy       string             `json:"started_by"`
+	StartedAt       pgtype.Timestamptz `json:"started_at"`
+	EndedAt         pgtype.Timestamptz `json:"ended_at"`
+	DurationSeconds pgtype.Int4        `json:"duration_seconds"`
+	SizeBytes       pgtype.Int8        `json:"size_bytes"`
+}
