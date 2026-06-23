@@ -7,6 +7,10 @@ func TestLoad_ReadsEnv(t *testing.T) {
 	t.Setenv("LIVEKIT_API_KEY", "devkey")
 	t.Setenv("LIVEKIT_API_SECRET", "secret-32-chars-xxxxxxxxxxxxxxxxx")
 	t.Setenv("DATABASE_URL", "postgres://localhost/x")
+	t.Setenv("MINIO_ENDPOINT", "localhost:9000")
+	t.Setenv("MINIO_ACCESS_KEY", "minioadmin")
+	t.Setenv("MINIO_SECRET_KEY", "minioadmin")
+	t.Setenv("MINIO_BUCKET", "recordings")
 
 	cfg, err := Load()
 	if err != nil {
@@ -27,6 +31,18 @@ func TestLoad_ReadsEnv(t *testing.T) {
 	if cfg.DatabaseURL != "postgres://localhost/x" {
 		t.Errorf("DatabaseURL got %q, want postgres://localhost/x", cfg.DatabaseURL)
 	}
+	if cfg.MinIOEndpoint != "localhost:9000" {
+		t.Errorf("MinIOEndpoint got %q, want localhost:9000", cfg.MinIOEndpoint)
+	}
+	if cfg.MinIOAccessKey != "minioadmin" {
+		t.Errorf("MinIOAccessKey got %q, want minioadmin", cfg.MinIOAccessKey)
+	}
+	if cfg.MinIOSecretKey != "minioadmin" {
+		t.Errorf("MinIOSecretKey got %q, want minioadmin", cfg.MinIOSecretKey)
+	}
+	if cfg.MinIOBucket != "recordings" {
+		t.Errorf("MinIOBucket got %q, want recordings", cfg.MinIOBucket)
+	}
 }
 
 func TestLoad_MissingRequiredFails(t *testing.T) {
@@ -35,6 +51,10 @@ func TestLoad_MissingRequiredFails(t *testing.T) {
 		"LIVEKIT_API_KEY":    "devkey",
 		"LIVEKIT_API_SECRET": "secret-32-chars-xxxxxxxxxxxxxxxxx",
 		"DATABASE_URL":       "postgres://localhost/x",
+		"MINIO_ENDPOINT":     "localhost:9000",
+		"MINIO_ACCESS_KEY":   "minioadmin",
+		"MINIO_SECRET_KEY":   "minioadmin",
+		"MINIO_BUCKET":       "recordings",
 	}
 	for _, missing := range []string{"LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "DATABASE_URL"} {
 		t.Run("missing_"+missing, func(t *testing.T) {
@@ -57,7 +77,22 @@ func TestLoad_MissingDatabaseURLFails(t *testing.T) {
 	t.Setenv("LIVEKIT_API_KEY", "devkey")
 	t.Setenv("LIVEKIT_API_SECRET", "secret-32-chars-xxxxxxxxxxxxxxxxx")
 	t.Setenv("DATABASE_URL", "")
+	t.Setenv("MINIO_ENDPOINT", "localhost:9000")
+	t.Setenv("MINIO_ACCESS_KEY", "minioadmin")
+	t.Setenv("MINIO_SECRET_KEY", "minioadmin")
+	t.Setenv("MINIO_BUCKET", "recordings")
 	if _, err := Load(); err == nil {
 		t.Fatal("expected error for missing DATABASE_URL")
+	}
+}
+
+func TestLoad_MissingMinIOFails(t *testing.T) {
+	t.Setenv("LIVEKIT_URL", "ws://localhost:7880")
+	t.Setenv("LIVEKIT_API_KEY", "devkey")
+	t.Setenv("LIVEKIT_API_SECRET", "secret-32-chars-xxxxxxxxxxxxxxxxx")
+	t.Setenv("DATABASE_URL", "postgres://localhost/x")
+	t.Setenv("MINIO_ENDPOINT", "")
+	if _, err := Load(); err == nil {
+		t.Fatal("expected error for missing MINIO_ENDPOINT")
 	}
 }

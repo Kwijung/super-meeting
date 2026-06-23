@@ -1,0 +1,6 @@
+redis:
+  address: redis:6379
+api_key: devkey
+api_secret: devsecret-at-least-32-chars-long-xxxxx
+ws_url: ws://livekit:7880
+log_level: info
