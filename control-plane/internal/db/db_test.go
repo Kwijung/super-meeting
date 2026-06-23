@@ -31,4 +31,9 @@ func TestMigrateAndConnect(t *testing.T) {
 	if err != nil {
 		t.Fatalf("query messages: %v", err)
 	}
+	err = pool.QueryRow(context.Background(),
+		"SELECT count(*) FROM message_reactions").Scan(&n)
+	if err != nil {
+		t.Fatalf("query message_reactions: %v", err)
+	}
 }
