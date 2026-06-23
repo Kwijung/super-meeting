@@ -13,22 +13,6 @@ func TestRecordingLifecycle(t *testing.T) {
 	defer done()
 	ctx := context.Background()
 
-	// Truncate recordings table for test isolation.
-	// newQueries truncates messages; we also need recordings.
-	// Use the underlying pool via a fresh connect to truncate recordings.
-	if err := func() error {
-		url := testURL(t)
-		pool, err := Connect(ctx, url)
-		if err != nil {
-			return err
-		}
-		defer pool.Close()
-		_, err = pool.Exec(ctx, "TRUNCATE recordings")
-		return err
-	}(); err != nil {
-		t.Fatalf("truncate recordings: %v", err)
-	}
-
 	// Create a recording (status defaults to 'active').
 	r, err := q.CreateRecording(ctx, CreateRecordingParams{
 		ID:        uuid.New(),
@@ -61,6 +45,20 @@ func TestRecordingLifecycle(t *testing.T) {
 		t.Fatalf("id mismatch: want %v, got %v", r.ID, got.ID)
 	}
 
+	// Test SetRecordingStatus transition to 'stopping'.
+	// The stopping status should still count as active by CountActiveByRoom.
+	_, err = q.SetRecordingStatus(ctx, SetRecordingStatusParams{ID: r.ID, Status: "stopping"})
+	if err != nil {
+		t.Fatalf("set status to stopping: %v", err)
+	}
+	nStopping, err := q.CountActiveByRoom(ctx, "daily")
+	if err != nil {
+		t.Fatalf("count after stopping: %v", err)
+	}
+	if nStopping != 1 {
+		t.Fatalf("stopping should still count as active: want 1, got %d", nStopping)
+	}
+
 	// CompleteRecording sets status + nullable fields.
 	completed, err := q.CompleteRecording(ctx, CompleteRecordingParams{
 		EgressID:        "eg_1",
@@ -86,6 +84,9 @@ func TestRecordingLifecycle(t *testing.T) {
 	}
 	if !completed.SizeBytes.Valid || completed.SizeBytes.Int64 != 999 {
 		t.Fatalf("size_bytes: want 999, got %+v", completed.SizeBytes)
+	}
+	if !completed.EndedAt.Valid {
+		t.Fatalf("ended_at should be set after CompleteRecording")
 	}
 
 	// After completion, CountActiveByRoom should be 0.
