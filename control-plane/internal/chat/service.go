@@ -104,6 +104,7 @@ func messageToDTO(m db.Message, reactions []db.MessageReaction) MessageDTO {
 		Reactions: make(map[string][]string),
 	}
 
+	// created_at is NOT NULL (schema default now()), so Valid is always true here.
 	if m.CreatedAt.Valid {
 		dto.CreatedAt = m.CreatedAt.Time
 	}

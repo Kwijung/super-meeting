@@ -82,7 +82,9 @@ func TestCreate_PersistsAndBroadcasts(t *testing.T) {
 	var env struct {
 		Type string `json:"type"`
 	}
-	json.Unmarshal(b.calls[0].payload, &env)
+	if err := json.Unmarshal(b.calls[0].payload, &env); err != nil {
+		t.Fatalf("unmarshal event: %v", err)
+	}
 	if env.Type != "message.created" {
 		t.Fatalf("expected message.created event, got %q", env.Type)
 	}
