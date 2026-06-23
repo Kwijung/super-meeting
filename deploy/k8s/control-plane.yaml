@@ -7,6 +7,7 @@ stringData:
   LIVEKIT_API_KEY: devkey
   LIVEKIT_API_SECRET: devsecret-at-least-32-chars-long-xxxxx
   AUTH_USERS: "alice:wonderland,bob:builder"
+  DATABASE_URL: "postgres://meeting:meeting@postgres:5432/meeting?sslmode=disable"
 ---
 apiVersion: apps/v1
 kind: Deployment

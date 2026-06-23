@@ -41,7 +41,26 @@ helm install livekit livekit/livekit-server -f deploy/k8s/livekit-values.yaml
 > ```
 > Then reference it in `livekit-values.yaml` via `existingSecret`.
 
-## 3. Apply Control-Plane and Web Manifests
+## 3. Deploy In-Cluster PostgreSQL (Dev/Demo)
+
+The `postgres.yaml` manifest provides a single-replica PostgreSQL 16 StatefulSet for
+development and demo use. It is **not recommended for production**.
+
+```bash
+kubectl apply -f deploy/k8s/postgres.yaml
+kubectl rollout status statefulset/postgres
+```
+
+> **Storage class:** `volumeClaimTemplates` does not specify a `storageClassName`, so it uses the
+> cluster's default storage class. If no default storage class exists, create a PVC manually or
+> specify `storageClassName` in `postgres.yaml`.
+>
+> **Production:** Replace the in-cluster PostgreSQL with a managed database service
+> (AWS RDS, Google CloudSQL, Azure Database for PostgreSQL, etc.). Update the `DATABASE_URL`
+> value in the `control-plane-secrets` Secret accordingly — the rest of the deployment is
+> unchanged. The `postgres.yaml` manifest can be omitted entirely in production.
+
+## 4. Apply Control-Plane and Web Manifests
 
 ```bash
 # Apply the Secret and Deployment/Service for the control-plane
@@ -51,7 +70,7 @@ kubectl apply -f deploy/k8s/control-plane.yaml
 kubectl apply -f deploy/k8s/web.yaml
 ```
 
-## 4. Production Secrets
+## 5. Production Secrets
 
 The `control-plane-secrets` Secret in `control-plane.yaml` uses `stringData` with placeholder values.
 For production, replace it with a proper secret management approach:
@@ -67,7 +86,7 @@ kubectl create secret generic control-plane-secrets \
 # Option C: External Secrets Operator – pull from AWS Secrets Manager / Vault / GCP Secret Manager.
 ```
 
-## 5. Ingress and TLS (WSS)
+## 6. Ingress and TLS (WSS)
 
 LiveKit WebRTC requires a secure WebSocket connection (`wss://`). Configure an Ingress with TLS:
 
@@ -105,7 +124,7 @@ spec:
 
 Install [cert-manager](https://cert-manager.io/docs/installation/) to automate TLS certificate issuance.
 
-## 6. Frontend VITE_* Environment Variables
+## 7. Frontend VITE_* Environment Variables
 
 The web image proxies all `/api/*` traffic to the `control-plane` Kubernetes Service via nginx, so
 **`VITE_API_BASE` is no longer required at build time** — API calls are origin-relative and nginx
@@ -125,7 +144,7 @@ For runtime injection of `VITE_LIVEKIT_URL` without rebuilding, serve a `/env.js
 ConfigMap-mounted file that sets `window.__ENV__`, and read it in `src/config.ts` at runtime
 instead of `import.meta.env`.
 
-## 7. LiveKit UDP Port Range
+## 8. LiveKit UDP Port Range
 
 The Helm values expose UDP ports 50000–60000 for RTC media. Ensure your cloud provider's firewall/security
 group allows inbound UDP traffic on this range to the LiveKit node(s).
