@@ -106,32 +106,12 @@ curl -fsS -XPOST localhost:8080/api/rooms/daily/token \
   -d '{"identity":"alice"}'
 ```
 
-**Response (abbreviated):**
+**Captured response body (JSON):**
 ```json
-{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.<payload>.<sig>"}
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxODMzODksImlkZW50aXR5IjoiYWxpY2UiLCJpc3MiOiJkZXZrZXkiLCJuYmYiOjE3ODIxNzk3ODksInN1YiI6ImFsaWNlIiwidmlkZW8iOnsicm9vbSI6ImRhaWx5Iiwicm9vbUpvaW4iOnRydWV9fQ.UqF_ty93893G9inCl5ELzeZAwzzEf0rWhNadxoEzEe4"}
 ```
 
-Full token:
-```
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxODMzODksImlkZW50aXR5IjoiYWxpY2UiLCJpc3MiOiJkZXZrZXkiLCJuYmYiOjE3ODIxNzk3ODksInN1YiI6ImFsaWNlIiwidmlkZW8iOnsicm9vbSI6ImRhaWx5Iiwicm9vbUpvaW4iOnRydWV9fQ.UqF_ty93893G9inCl5ELzeZAwzzEf0rWhNadxoEzEe4
-```
-
-**Expected:** non-empty JWT ✅
-
----
-
-## 4. Token Validity
-
-**lk CLI availability check:**
-```bash
-which lk   # → lk not found
-```
-
-`lk` is **not installed** in this environment. Live room join was not tested via CLI.
-
-**Fallback — JWT payload decode (base64):**
-
-Decoded payload:
+**Decoded JWT payload:**
 ```json
 {
     "exp": 1782183389,
@@ -146,7 +126,22 @@ Decoded payload:
 }
 ```
 
-**Analysis:**
+**Expected:** non-empty JWT with correct claims ✅
+
+---
+
+## 4. Token Validity
+
+**lk CLI availability check:**
+```bash
+which lk   # → lk not found
+```
+
+`lk` is **not installed** in this environment. Live room join was not tested via CLI.
+
+**Fallback — JWT payload analysis (from Section 3d):**
+
+From the captured response above, the decoded payload shows:
 - `iss` = `devkey` (matches `LIVEKIT_API_KEY`)
 - `video.roomJoin` = `true` — correct LiveKit join grant
 - `video.room` = `"daily"` — correct room scoping
@@ -230,35 +225,54 @@ The following tests require a human with a browser and are **NOT** automated her
    # Terminal 3 — frontend dev server
    cd web && cp .env.example .env && npm run dev
    ```
-2. Open `http://localhost:5173` in Browser Tab 1. Log in as `alice` / `wonderland`. Join room `daily`.
-3. Open `http://localhost:5173` in a **private/incognito** Browser Tab 2. Log in as `bob` / `builder`. Join room `daily`.
-4. **Expected:** Both tabs show the remote participant's video and audio stream.
-5. In one tab, click "Share Screen". **Expected:** screen share track appears in the other tab.
+
+2. **Step: Login in Browser Tab 1**  
+   Open `http://localhost:5173` in Browser Tab 1. Enter room `daily`, username `alice`, password `wonderland`. Click 참가.  
+   **Expected:** The login form is replaced by the meeting view; connection status shows "connected"; no audio/video feeds yet (waiting for Tab 2).
+
+3. **Step: Login in Browser Tab 2**  
+   Open `http://localhost:5173` in a **private/incognito** Browser Tab 2. Enter room `daily`, username `bob`, password `builder`. Click 참가.  
+   **Expected:** Both tabs now show the remote participant's video and audio stream live.
+
+4. **Step: Screen Share**  
+   In Tab 1, click "Share Screen".  
+   **Expected:** A screen share track appears in Tab 2 (identified as Tab 1's screen).
+
+5. **Step: Disconnect gracefully**  
+   Close Browser Tab 1 (or click the "Leave" button if present).  
+   **Expected:** Tab 2 shows the remote participant's video/audio tracks disappear and displays a "participant left" or similar status change.
 
 ### 7b. Acceptance Criteria Checklist
 
 | Check | How to verify |
 |-------|--------------|
-| Login UI works | Step 2 above — form accepts credentials, redirects to lobby |
-| Room join | Both participants show "connected" status in UI |
-| Bidirectional audio/video | Each participant's camera/mic stream visible in the other tab |
-| Screen share | Share Screen button → other tab shows the shared screen |
+| Login UI works | Step 2 — enter credentials, click 참가, form replaced by meeting view |
+| Room join | Step 3 — both tabs show "connected" status and remote participant |
+| Bidirectional audio/video | Step 3 — each participant's camera/mic stream visible in the other tab |
+| Screen share | Step 4 — Share Screen button → other tab shows the shared screen |
 | Room type = `interactive` | Confirmed by API smoke test 3c above |
-| Disconnect gracefully | Close one tab → other tab shows participant left |
+| Disconnect gracefully | Step 5 — close one tab → other tab shows remote participant's tracks disappear |
 
 ---
 
 ## 8. Coverage Gaps and Limitations
 
+### Environment Gaps (Genuine Blockers)
+
 | Gap | Reason | When to address |
 |-----|--------|-----------------|
-| Live WebRTC join (lk CLI) | `lk` not installed | Install lk and re-run step 4 |
+| Live WebRTC join (lk CLI) | `lk` not installed | Install lk and re-run Section 4 |
 | Load test (50 participants) | `lk` not installed | Install lk; also note: 50+ concurrent streams on a laptop may hit CPU/bandwidth limits |
-| K8s production deploy | No K8s cluster in local dev env | Phase 2 — deploy to cluster and re-verify |
+| K8s production deploy | No K8s cluster in local dev env | Set up K8s cluster and re-verify |
 | Two-browser video/audio call | Requires human + browser; cannot be scripted in CLI | Run manually per Section 7 |
-| Screen share | Same as above | Manual |
-| Persistent room storage | Not implemented (in-memory only in Phase 1) | Phase 2 — PostgreSQL |
-| Auth (SSO/OIDC) | Static user list only (Phase 1 scope) | Phase 2 |
+| Screen share | Requires browser interaction | Manual verification per Section 7 |
+
+### Out of Scope — Phase 2 (Not Verification Gaps)
+
+| Feature | Reason | Planned Phase-2 Delivery |
+|---------|--------|-------------------------|
+| Persistent room storage | In-memory only in Phase 1 | PostgreSQL integration |
+| Auth (SSO/OIDC) | Static user list only (Phase 1 scope) | SSO/OIDC integration |
 
 ---
 
