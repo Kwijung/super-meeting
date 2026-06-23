@@ -15,7 +15,7 @@ import (
 // newTestRouterWithRecording constructs a test router with a custom recordingService.
 func newTestRouterWithRecording(rec recordingService) http.Handler {
 	iss := token.NewIssuer("k", "secret-32-chars-xxxxxxxxxxxxxxxxx")
-	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)), &fakeChat{}, rec)
+	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)), &fakeChat{}, rec, "devkey", "devsecret-at-least-32-chars-long-xxxxx")
 }
 
 // fakeRecording is a happy-path recordingService fake.
@@ -35,6 +35,10 @@ func (f *fakeRecording) List(_ context.Context, room string) ([]recording.Record
 
 func (f *fakeRecording) PlaybackURL(_ context.Context, _ string) (string, error) {
 	return "https://example.com/play/rec-1", nil
+}
+
+func (f *fakeRecording) HandleEgressEnded(_ context.Context, _, _ string, _ int, _ int64, _ bool) error {
+	return nil
 }
 
 // alreadyRecordingService returns ErrAlreadyRecording on Start.

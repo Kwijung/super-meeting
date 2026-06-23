@@ -17,6 +17,7 @@ type recordingService interface {
 	Stop(ctx context.Context, room string) error
 	List(ctx context.Context, room string) ([]recording.RecordingDTO, error)
 	PlaybackURL(ctx context.Context, id string) (string, error)
+	HandleEgressEnded(ctx context.Context, egressID, storageKey string, durationSec int, sizeBytes int64, ok bool) error
 }
 
 // Compile-time assertion: *recording.Service must satisfy recordingService.

@@ -1,16 +1,65 @@
 package api
 
 import (
-	"io"
 	"log/slog"
 	"net/http"
+
+	"github.com/livekit/protocol/auth"
+	"github.com/livekit/protocol/livekit"
+	"github.com/livekit/protocol/webhook"
 )
 
-func webhookHandler(logger *slog.Logger) http.HandlerFunc {
+func webhookHandler(logger *slog.Logger, rec recordingService, apiKey, apiSecret string) http.HandlerFunc {
+	provider := auth.NewSimpleKeyProvider(apiKey, apiSecret)
 	return func(w http.ResponseWriter, r *http.Request) {
-		// Phase 1: signature verification and persistence deferred to Phase 2 — receive and log only.
-		payload, _ := io.ReadAll(r.Body)
-		logger.Info("livekit webhook", "payload", string(payload))
+		event, err := webhook.ReceiveWebhookEvent(r, provider)
+		if err != nil {
+			logger.Warn("livekit webhook: signature verification failed", "err", err)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		switch event.Event {
+		case webhook.EventEgressEnded:
+			handleEgressEnded(r, logger, rec, event)
+		case webhook.EventEgressStarted, webhook.EventEgressUpdated:
+			logger.Info("livekit webhook: egress event", "event", event.Event)
+		default:
+			logger.Info("livekit webhook: event received", "event", event.Event)
+		}
+
 		w.WriteHeader(http.StatusOK)
+	}
+}
+
+func handleEgressEnded(r *http.Request, logger *slog.Logger, rec recordingService, event *livekit.WebhookEvent) {
+	info := event.EgressInfo
+	if info == nil {
+		logger.Warn("livekit webhook: egress_ended missing EgressInfo")
+		return
+	}
+
+	egressID := info.GetEgressId()
+	ok := info.GetStatus() == livekit.EgressStatus_EGRESS_COMPLETE
+
+	// Extract file info from the first FileResult.
+	var storageKey string
+	var durationSec int
+	var sizeBytes int64
+
+	if results := info.GetFileResults(); len(results) > 0 {
+		f := results[0]
+		// Prefer Location (full path/object key); fall back to Filename.
+		storageKey = f.GetLocation()
+		if storageKey == "" {
+			storageKey = f.GetFilename()
+		}
+		// Duration is in seconds per the LiveKit proto definition.
+		durationSec = int(f.GetDuration())
+		sizeBytes = f.GetSize()
+	}
+
+	if err := rec.HandleEgressEnded(r.Context(), egressID, storageKey, durationSec, sizeBytes, ok); err != nil {
+		logger.Error("livekit webhook: HandleEgressEnded failed", "egressID", egressID, "err", err)
 	}
 }

@@ -59,7 +59,7 @@ func main() {
 	}
 	recSvc := recording.NewService(dbpkg.New(pool), egress, broadcaster, store)
 
-	handler := api.NewRouter(a, rooms, iss, logger, chatSvc, recSvc)
+	handler := api.NewRouter(a, rooms, iss, logger, chatSvc, recSvc, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
 
 	logger.Info("listening", "addr", cfg.HTTPAddr)
 	if err := http.ListenAndServe(cfg.HTTPAddr, handler); err != nil {
