@@ -13,7 +13,7 @@ import (
 	"github.com/iacloud/super-meeting/control-plane/internal/token"
 )
 
-func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logger *slog.Logger, chat chatService) http.Handler {
+func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logger *slog.Logger, chat chatService, rec recordingService) http.Handler {
 	r := chi.NewRouter()
 	r.Post("/api/login", loginHandler(a))
 	r.Post("/api/rooms", createRoomHandler(rooms))
@@ -24,6 +24,10 @@ func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logg
 	r.Patch("/api/messages/{id}", editMessageHandler(chat))
 	r.Delete("/api/messages/{id}", deleteMessageHandler(chat))
 	r.Put("/api/messages/{id}/reactions", reactionHandler(chat))
+	r.Post("/api/rooms/{room}/recording/start", startRecordingHandler(rec))
+	r.Post("/api/rooms/{room}/recording/stop", stopRecordingHandler(rec))
+	r.Get("/api/rooms/{room}/recordings", listRecordingsHandler(rec))
+	r.Get("/api/recordings/{id}/playback", playbackURLHandler(rec))
 	return r
 }
 

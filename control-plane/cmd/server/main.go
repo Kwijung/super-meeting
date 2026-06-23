@@ -11,7 +11,9 @@ import (
 	"github.com/iacloud/super-meeting/control-plane/internal/chat"
 	"github.com/iacloud/super-meeting/control-plane/internal/config"
 	dbpkg "github.com/iacloud/super-meeting/control-plane/internal/db"
+	"github.com/iacloud/super-meeting/control-plane/internal/recording"
 	"github.com/iacloud/super-meeting/control-plane/internal/room"
+	"github.com/iacloud/super-meeting/control-plane/internal/storage"
 	"github.com/iacloud/super-meeting/control-plane/internal/token"
 )
 
@@ -43,7 +45,21 @@ func main() {
 	broadcaster := chat.NewLiveKitBroadcaster(cfg.LiveKitURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
 	chatSvc := chat.NewService(dbpkg.New(pool), broadcaster)
 
-	handler := api.NewRouter(a, rooms, iss, logger, chatSvc)
+	minioOut := recording.MinIOOutput{
+		Endpoint:  cfg.MinIOEndpoint,
+		AccessKey: cfg.MinIOAccessKey,
+		SecretKey: cfg.MinIOSecretKey,
+		Bucket:    cfg.MinIOBucket,
+	}
+	egress := recording.NewLiveKitEgress(cfg.LiveKitURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret, minioOut)
+	store, err := storage.NewMinIOStorage(cfg.MinIOEndpoint, cfg.MinIOAccessKey, cfg.MinIOSecretKey, cfg.MinIOBucket, false)
+	if err != nil {
+		logger.Error("minio init", "err", err)
+		os.Exit(1)
+	}
+	recSvc := recording.NewService(dbpkg.New(pool), egress, broadcaster, store)
+
+	handler := api.NewRouter(a, rooms, iss, logger, chatSvc, recSvc)
 
 	logger.Info("listening", "addr", cfg.HTTPAddr)
 	if err := http.ListenAndServe(cfg.HTTPAddr, handler); err != nil {

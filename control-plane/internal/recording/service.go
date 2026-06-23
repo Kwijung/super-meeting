@@ -24,6 +24,9 @@ var ErrAlreadyRecording = errors.New("a recording is already active")
 // ErrNotCompleted is returned by PlaybackURL when the recording is not yet completed.
 var ErrNotCompleted = errors.New("recording not completed")
 
+// ErrNoActiveRecording is returned by Stop when no active recording exists in the room.
+var ErrNoActiveRecording = errors.New("no active recording")
+
 // RecordingDTO is the public representation of a recording returned by Service methods.
 type RecordingDTO struct {
 	ID              string
@@ -120,7 +123,7 @@ func (s *Service) Stop(ctx context.Context, room string) error {
 		}
 	}
 	if active == nil {
-		return fmt.Errorf("no active recording in room %q: %w", room, errNotFound)
+		return fmt.Errorf("no active recording in room %q: %w", room, ErrNoActiveRecording)
 	}
 
 	if err := s.egress.StopEgress(ctx, active.EgressID); err != nil {
