@@ -31,7 +31,10 @@ func TestFakeService_SatisfiesInterface(t *testing.T) {
 	if r.Name != "room-a" || r.Type != TypeInteractive {
 		t.Fatalf("unexpected room: %+v", r)
 	}
-	got, _ := s.List(context.Background())
+	got, err := s.List(context.Background())
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
 	if len(got) != 1 {
 		t.Fatalf("want 1 room, got %d", len(got))
 	}
@@ -41,5 +44,23 @@ func TestFakeService_DeleteError(t *testing.T) {
 	var s Service = &fakeService{delErr: errors.New("boom")}
 	if err := s.Delete(context.Background(), "x"); err == nil {
 		t.Fatal("expected delete error")
+	}
+}
+
+func TestFakeService_BroadcastRoomType(t *testing.T) {
+	var s Service = &fakeService{}
+	r, err := s.Create(context.Background(), "lecture-1", TypeBroadcast)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if r.Type != TypeBroadcast {
+		t.Fatalf("want broadcast, got %q", r.Type)
+	}
+	got, err := s.List(context.Background())
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(got) != 1 || got[0].Type != TypeBroadcast {
+		t.Fatalf("expected one broadcast room, got %+v", got)
 	}
 }

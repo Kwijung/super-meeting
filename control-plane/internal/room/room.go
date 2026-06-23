@@ -1,3 +1,4 @@
+// Package room manages meeting-room lifecycle over LiveKit's RoomService.
 package room
 
 import "context"
