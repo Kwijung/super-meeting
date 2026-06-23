@@ -1,4 +1,4 @@
-import { type ChatMessage, fromServerDTO } from "./chat";
+import { type ChatMessage, normalizeMessage } from "./chat";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 export const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL ?? "ws://localhost:7880";
@@ -35,18 +35,18 @@ export async function getToken(room: string, identity: string): Promise<string> 
 
 export async function sendMessage(room: string, sender: string, body: string): Promise<ChatMessage> {
   const raw = await postJSON(`/api/rooms/${encodeURIComponent(room)}/messages`, { sender, body });
-  return fromServerDTO(raw);
+  return normalizeMessage(raw);
 }
 
 export async function listMessages(room: string, limit?: number): Promise<ChatMessage[]> {
   const qs = limit !== undefined ? `?limit=${encodeURIComponent(limit)}` : "";
   const raw = await requestJSON(`/api/rooms/${encodeURIComponent(room)}/messages${qs}`, "GET");
-  return (raw as Record<string, unknown>[]).map(fromServerDTO);
+  return (raw as Record<string, unknown>[]).map(normalizeMessage);
 }
 
 export async function editMessage(id: string, sender: string, body: string): Promise<ChatMessage> {
   const raw = await requestJSON(`/api/messages/${encodeURIComponent(id)}`, "PATCH", { sender, body });
-  return fromServerDTO(raw);
+  return normalizeMessage(raw);
 }
 
 export async function deleteMessage(id: string, sender: string): Promise<void> {

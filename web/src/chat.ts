@@ -1,10 +1,9 @@
 /**
  * chat.ts – ChatMessage type and pure event reducer for data-channel events.
  *
- * Wire format note: the Go server's MessageDTO has no json struct tags, so it
- * serialises as PascalCase (ID, Room, Sender, Body, CreatedAt, EditedAt,
- * Deleted, Reactions). The API helper functions in api.ts normalise those to
- * the camelCase fields defined here before handing them to callers.
+ * Wire format: the Go server's MessageDTO now has camelCase json struct tags,
+ * so the wire shape matches ChatMessage directly. No PascalCase mapping needed.
+ * The only normalization needed is editedAt: null → undefined.
  */
 
 export type ChatMessage = {
@@ -19,8 +18,28 @@ export type ChatMessage = {
 };
 
 /**
+ * normalizeMessage converts a raw camelCase server object to ChatMessage,
+ * handling the editedAt null → undefined normalization.
+ */
+export function normalizeMessage(raw: Record<string, unknown>): ChatMessage {
+  return {
+    id: raw["id"] as string,
+    room: raw["room"] as string,
+    sender: raw["sender"] as string,
+    body: raw["body"] as string,
+    createdAt: raw["createdAt"] as string,
+    editedAt: (raw["editedAt"] as string | null | undefined) ?? undefined,
+    deleted: (raw["deleted"] as boolean) ?? false,
+    reactions: (raw["reactions"] as Record<string, string[]>) ?? {},
+  };
+}
+
+/**
  * applyEvent folds a single data-channel event into the current chat state.
  * It is a pure function – it never mutates the input array or its elements.
+ *
+ * The server now emits camelCase wire format matching ChatMessage directly,
+ * so event data fields are used without any key mapping.
  *
  * Supported event types:
  *   message.created  – appends the message (idempotent: dedup by id)
@@ -36,14 +55,27 @@ export function applyEvent(state: ChatMessage[], event: unknown): ChatMessage[] 
 
   switch (type) {
     case "message.created": {
-      const msg = data as ChatMessage;
+      const d = data as Record<string, unknown>;
+      const msg: ChatMessage = {
+        id: d["id"] as string,
+        room: d["room"] as string,
+        sender: d["sender"] as string,
+        body: d["body"] as string,
+        createdAt: d["createdAt"] as string,
+        editedAt: (d["editedAt"] as string | null | undefined) ?? undefined,
+        deleted: (d["deleted"] as boolean) ?? false,
+        reactions: (d["reactions"] as Record<string, string[]>) ?? {},
+      };
       if (state.some((m) => m.id === msg.id)) return state; // dedup
       return [...state, msg];
     }
     case "message.edited": {
-      const msg = data as ChatMessage;
+      const d = data as Record<string, unknown>;
+      const id = d["id"] as string;
+      const body = d["body"] as string;
+      const editedAt = (d["editedAt"] as string | null | undefined) ?? undefined;
       return state.map((m) =>
-        m.id === msg.id ? { ...m, body: msg.body, editedAt: msg.editedAt } : m
+        m.id === id ? { ...m, body, editedAt } : m
       );
     }
     case "message.deleted": {
@@ -57,21 +89,4 @@ export function applyEvent(state: ChatMessage[], event: unknown): ChatMessage[] 
     default:
       return state;
   }
-}
-
-/**
- * fromServerDTO converts a raw server MessageDTO (PascalCase JSON) to a
- * ChatMessage with camelCase fields. Used by api.ts after fetch responses.
- */
-export function fromServerDTO(raw: Record<string, unknown>): ChatMessage {
-  return {
-    id: raw["ID"] as string,
-    room: raw["Room"] as string,
-    sender: raw["Sender"] as string,
-    body: raw["Body"] as string,
-    createdAt: raw["CreatedAt"] as string,
-    editedAt: raw["EditedAt"] as string | undefined,
-    deleted: (raw["Deleted"] as boolean) ?? false,
-    reactions: (raw["Reactions"] as Record<string, string[]>) ?? {},
-  };
 }

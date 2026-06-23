@@ -31,14 +31,14 @@ var _ Querier = (*db.Queries)(nil)
 
 // MessageDTO is the chat message data transfer object consumed by later tasks.
 type MessageDTO struct {
-	ID        string
-	Room      string
-	Sender    string
-	Body      string
-	CreatedAt time.Time
-	EditedAt  *time.Time
-	Deleted   bool
-	Reactions map[string][]string // emoji -> []identity
+	ID        string              `json:"id"`
+	Room      string              `json:"room"`
+	Sender    string              `json:"sender"`
+	Body      string              `json:"body"`
+	CreatedAt time.Time           `json:"createdAt"`
+	EditedAt  *time.Time          `json:"editedAt,omitempty"`
+	Deleted   bool                `json:"deleted"`
+	Reactions map[string][]string `json:"reactions"` // emoji -> []identity
 }
 
 // Service ties DB queries to the broadcaster.
