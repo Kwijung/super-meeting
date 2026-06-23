@@ -6,11 +6,11 @@
 
 **Architecture:** 미디어는 100% LiveKit이 처리하고(WebRTC), 우리 코드는 미디어 경로 밖이다. Go 제어 평면은 LiveKit Server SDK로 룸을 관리하고 참가자별 액세스 토큰을 발급하며 webhook을 수신한다. React 프론트는 제어 평면에서 토큰을 받아 LiveKit Client SDK로 룸에 연결한다. 1단계는 영속 저장소(PostgreSQL) 없이 LiveKit이 보유한 룸 상태에 의존하고, 인증은 설정 기반 정적 사용자로 단순하게 시작하되 provider를 인터페이스로 추상화해 향후 SSO 교체에 대비한다.
 
-**Tech Stack:** LiveKit (SFU, self-hosted), Go 1.22+ (제어 평면, chi 라우터, livekit server-sdk-go/v2 + protocol/auth), TypeScript + React + Vite + @livekit/components-react (프론트), Docker Compose(로컬 개발), Kubernetes + Helm(배포), Redis(LiveKit 분산 상태).
+**Tech Stack:** LiveKit (SFU, self-hosted), Go 1.26+ (제어 평면, chi 라우터, livekit server-sdk-go/v2 + protocol/auth), TypeScript + React + Vite + @livekit/components-react (프론트), Docker Compose(로컬 개발), Kubernetes + Helm(배포), Redis(LiveKit 분산 상태).
 
 ## Global Constraints
 
-- Go: 1.22 이상. 모듈 경로 `github.com/iacloud/super-meeting/control-plane` (조직 git 호스트에 맞게 조정).
+- Go: 1.26 이상 (livekit/protocol v1.48.0 이 go>=1.26 을 요구). 모듈 경로 `github.com/iacloud/super-meeting/control-plane` (조직 git 호스트에 맞게 조정).
 - LiveKit Server SDK: `github.com/livekit/server-sdk-go/v2`, 토큰은 `github.com/livekit/protocol/auth`. 구현 시작 시 `go get` 으로 최신 v2 마이너 버전을 고정하고 버전을 README에 기록한다.
 - 프론트: Node 20+, `livekit-client` + `@livekit/components-react` + `@livekit/components-styles` 동일 메이저 버전으로 맞춘다.
 - 룸 데이터 모델에는 처음부터 룸 타입 필드 `type: "interactive" | "broadcast"` 를 포함한다(특강형 확장 대비; 1단계에서는 항상 `interactive`).
@@ -1306,7 +1306,7 @@ git commit -m "feat: 회의 참가 폼과 LiveKit 회의 화면 추가"
 `control-plane/Dockerfile`:
 
 ```dockerfile
-FROM golang:1.22-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
