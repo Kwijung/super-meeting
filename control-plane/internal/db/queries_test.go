@@ -49,9 +49,12 @@ func TestEditDeleteAndReactions(t *testing.T) {
 	q, done := newQueries(t)
 	defer done()
 	ctx := context.Background()
-	m, _ := q.CreateMessage(ctx, CreateMessageParams{
+	m, err := q.CreateMessage(ctx, CreateMessageParams{
 		ID: uuid.New(), RoomName: "daily", SenderIdentity: "alice", Body: "orig",
 	})
+	if err != nil {
+		t.Fatalf("setup create: %v", err)
+	}
 
 	edited, err := q.UpdateMessageBody(ctx, UpdateMessageBodyParams{ID: m.ID, Body: "new"})
 	if err != nil || edited.Body != "new" || !edited.EditedAt.Valid {
@@ -68,7 +71,10 @@ func TestEditDeleteAndReactions(t *testing.T) {
 	if err := q.AddReaction(ctx, AddReactionParams{MessageID: m.ID, UserIdentity: "bob", Emoji: "👍"}); err != nil {
 		t.Fatalf("dup reaction: %v", err)
 	}
-	rs, _ := q.ListReactions(ctx, m.ID)
+	rs, err := q.ListReactions(ctx, m.ID)
+	if err != nil {
+		t.Fatalf("list reactions: %v", err)
+	}
 	if len(rs) != 1 {
 		t.Fatalf("want 1 reaction, got %d", len(rs))
 	}
