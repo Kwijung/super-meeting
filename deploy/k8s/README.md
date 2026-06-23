@@ -107,20 +107,23 @@ Install [cert-manager](https://cert-manager.io/docs/installation/) to automate T
 
 ## 6. Frontend VITE_* Environment Variables
 
-The web image bakes `VITE_API_BASE` and `VITE_LIVEKIT_URL` at **build time** via Vite. There are two approaches for production:
+The web image proxies all `/api/*` traffic to the `control-plane` Kubernetes Service via nginx, so
+**`VITE_API_BASE` is no longer required at build time** — API calls are origin-relative and nginx
+handles the routing. Only `VITE_LIVEKIT_URL` must be set at build time because the browser connects
+directly to the LiveKit server via WebSocket (not proxied).
 
-1. **Rebuild per environment (recommended for simple setups):** Pass `--build-arg` values to `docker build`
-   and rebuild the image for each environment:
-   ```bash
-   docker build \
-     --build-arg VITE_API_BASE=https://meet.example.com/api \
-     --build-arg VITE_LIVEKIT_URL=wss://livekit.example.com \
-     -t super-meeting/web:prod .
-   ```
-   Update the `Dockerfile` to accept these args with `ARG` / `ENV` before `npm run build`.
+```bash
+docker build \
+  --build-arg VITE_LIVEKIT_URL=wss://livekit.example.com \
+  -t super-meeting/web:prod .
+```
 
-2. **Runtime injection via `env.js`:** Serve a `/env.js` file from the control-plane or a ConfigMap-mounted
-   file that sets `window.__ENV__`, and read it in `src/config.ts` at runtime instead of `import.meta.env`.
+> `VITE_API_BASE` defaults to an empty string (origin-relative). Pass it only if you need to
+> override the proxy behaviour (e.g., pointing at a different control-plane host).
+
+For runtime injection of `VITE_LIVEKIT_URL` without rebuilding, serve a `/env.js` file from a
+ConfigMap-mounted file that sets `window.__ENV__`, and read it in `src/config.ts` at runtime
+instead of `import.meta.env`.
 
 ## 7. LiveKit UDP Port Range
 

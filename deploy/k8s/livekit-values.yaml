@@ -10,5 +10,6 @@ livekit:
     use_external_ip: true
     port_range_start: 50000
     port_range_end: 60000
+# NOTE: verify this key against the installed livekit-server chart's values schema before prod deploy — it may need to be 'service.type: ClusterIP'. An unrecognized key is silently ignored and may default to a public LoadBalancer.
 loadBalancer:
   type: ClusterIP

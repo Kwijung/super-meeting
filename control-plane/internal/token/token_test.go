@@ -29,6 +29,9 @@ func TestIssue_ValidJWT(t *testing.T) {
 	if err != nil {
 		t.Fatalf("verify error: %v", err)
 	}
+	if grant.Identity != "user-1" {
+		t.Fatalf("unexpected identity: got %q, want %q", grant.Identity, "user-1")
+	}
 	if grant.Video == nil || grant.Video.Room != "room-a" || !grant.Video.RoomJoin {
 		t.Fatalf("unexpected grant: %+v", grant.Video)
 	}
