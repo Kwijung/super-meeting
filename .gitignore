@@ -1,1 +1,13 @@
+# Go
+control-plane/bin/
+*.test
+# Node
+web/node_modules/
+web/dist/
+# Env / secrets
+.env
+deploy/dev/.env
+# OS
+.DS_Store
+# Worktrees
 .worktrees/

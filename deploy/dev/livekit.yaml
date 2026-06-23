@@ -1,0 +1,17 @@
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: false
+  # Note: Ports are mapped to 52000-52100 in docker-compose.yaml due to local system conflicts
+redis:
+  address: redis:6379
+keys:
+  devkey: devsecret-at-least-32-chars-long-xxxxx
+webhook:
+  api_key: devkey
+  urls:
+    - http://host.docker.internal:8080/webhook/livekit
+logging:
+  level: info
