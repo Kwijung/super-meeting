@@ -189,6 +189,13 @@ func (s *Service) ToggleReaction(ctx context.Context, id, user, emoji string) er
 		return err
 	}
 
+	// Fetch the message first to confirm it exists and get the room name for broadcast.
+	// If this fails, it's a legitimate pre-mutation error; the caller should receive it.
+	msg, err := s.q.GetMessage(ctx, uid)
+	if err != nil {
+		return err
+	}
+
 	rxRows, err := s.q.ListReactions(ctx, uid)
 	if err != nil {
 		return err
@@ -228,12 +235,6 @@ func (s *Service) ToggleReaction(ctx context.Context, id, user, emoji string) er
 	reactions := make(map[string][]string)
 	for _, r := range updatedRx {
 		reactions[r.Emoji] = append(reactions[r.Emoji], r.UserIdentity)
-	}
-
-	// Fetch the message to get the room name for broadcast.
-	msg, err := s.q.GetMessage(ctx, uid)
-	if err != nil {
-		return err
 	}
 
 	payload, err := marshalEvent(evtReaction, struct {
