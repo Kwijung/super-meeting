@@ -26,6 +26,9 @@ spec:
           image: postgres:16-alpine
           ports:
             - containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
           envFrom:
             - secretRef: { name: postgres-secrets }
           volumeMounts:
@@ -36,6 +39,7 @@ spec:
         name: postgres-data
       spec:
         accessModes: [ReadWriteOnce]
+        # storageClassName omitted — uses cluster default; override for a specific class
         resources:
           requests:
             storage: 5Gi
