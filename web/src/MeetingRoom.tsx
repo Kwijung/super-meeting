@@ -35,7 +35,13 @@ export function MeetingRoom({ token, room, identity, onLeave }: Props) {
       connect={true}
       onDisconnected={onLeave}
       data-lk-theme="default"
-      style={{ height: "100vh", display: "flex" }}
+      style={{
+        height: "100vh",
+        display: "flex",
+        // LiveKit 컨트롤 액센트를 브랜드 블루로
+        ["--lk-accent-bg" as string]: "var(--accent)",
+        ["--lk-accent-fg" as string]: "#ffffff",
+      }}
     >
       <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
         <VideoConference />

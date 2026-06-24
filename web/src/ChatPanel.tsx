@@ -20,7 +20,7 @@ function MessageBody({ body }: { body: string }) {
     <>
       {parts.map((part, i) =>
         /^@\w+$/.test(part) ? (
-          <span key={i} style={{ color: "#5865f2", fontWeight: 600 }}>
+          <span key={i} style={{ color: "var(--accent)", fontWeight: 600 }}>
             {part}
           </span>
         ) : (
@@ -144,11 +144,11 @@ export function ChatPanel({ room, identity }: Props) {
         flexDirection: "column",
         width: 300,
         height: "100%",
-        background: "#1e1f22",
-        color: "#dcddde",
+        background: "var(--room-surface)",
+        color: "var(--room-text)",
         fontFamily: "sans-serif",
         fontSize: 14,
-        borderLeft: "1px solid #3b3d44",
+        borderLeft: "1px solid var(--room-border)",
       }}
     >
       {/* Header */}
@@ -156,7 +156,7 @@ export function ChatPanel({ room, identity }: Props) {
         style={{
           padding: "12px 16px",
           fontWeight: 600,
-          borderBottom: "1px solid #3b3d44",
+          borderBottom: "1px solid var(--room-border)",
           flexShrink: 0,
         }}
       >
@@ -180,7 +180,7 @@ export function ChatPanel({ room, identity }: Props) {
             }}
           >
             {msg.deleted ? (
-              <div style={{ color: "#72767d", fontStyle: "italic" }}>
+              <div style={{ color: "#8b95a4", fontStyle: "italic" }}>
                 <span style={{ fontWeight: 600, marginRight: 4 }}>{msg.sender}</span>
                 삭제된 메시지입니다
               </div>
@@ -188,8 +188,8 @@ export function ChatPanel({ room, identity }: Props) {
               <>
                 {/* Sender + timestamp */}
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
-                  <span style={{ fontWeight: 600, color: "#fff" }}>{msg.sender}</span>
-                  <span style={{ fontSize: 11, color: "#72767d" }}>
+                  <span style={{ fontWeight: 600, color: "var(--room-text)" }}>{msg.sender}</span>
+                  <span style={{ fontSize: 11, color: "#8b95a4" }}>
                     {new Date(msg.createdAt).toLocaleTimeString("ko-KR", {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -210,16 +210,16 @@ export function ChatPanel({ room, identity }: Props) {
                       }}
                       style={{
                         width: "100%",
-                        background: "#383a40",
-                        border: "1px solid #5865f2",
+                        background: "var(--room-bg)",
+                        border: "1px solid var(--accent)",
                         borderRadius: 4,
-                        color: "#dcddde",
+                        color: "var(--room-text)",
                         padding: "4px 8px",
                         boxSizing: "border-box",
                       }}
                       autoFocus
                     />
-                    <div style={{ marginTop: 4, fontSize: 12, color: "#72767d" }}>
+                    <div style={{ marginTop: 4, fontSize: 12, color: "#8b95a4" }}>
                       Enter로 저장, Esc로 취소
                     </div>
                   </div>
@@ -238,10 +238,10 @@ export function ChatPanel({ room, identity }: Props) {
                         onClick={() => handleReaction(msg, emoji)}
                         title={users.join(", ")}
                         style={{
-                          background: users.includes(identity) ? "#5865f233" : "#2b2d31",
-                          border: users.includes(identity) ? "1px solid #5865f2" : "1px solid #3b3d44",
+                          background: users.includes(identity) ? "var(--accent-bg)" : "var(--room-border)",
+                          border: users.includes(identity) ? "1px solid var(--accent)" : "1px solid var(--room-border)",
                           borderRadius: 4,
-                          color: "#dcddde",
+                          color: "var(--room-text)",
                           cursor: "pointer",
                           padding: "2px 6px",
                           fontSize: 13,
@@ -281,7 +281,7 @@ export function ChatPanel({ room, identity }: Props) {
                           marginLeft: 4,
                           background: "transparent",
                           border: "none",
-                          color: "#72767d",
+                          color: "#8b95a4",
                           cursor: "pointer",
                           fontSize: 12,
                         }}
@@ -293,7 +293,7 @@ export function ChatPanel({ room, identity }: Props) {
                         style={{
                           background: "transparent",
                           border: "none",
-                          color: "#ed4245",
+                          color: "var(--danger)",
                           cursor: "pointer",
                           fontSize: 12,
                         }}
@@ -317,7 +317,7 @@ export function ChatPanel({ room, identity }: Props) {
           display: "flex",
           padding: 12,
           gap: 8,
-          borderTop: "1px solid #3b3d44",
+          borderTop: "1px solid var(--room-border)",
           flexShrink: 0,
         }}
       >
@@ -328,10 +328,10 @@ export function ChatPanel({ room, identity }: Props) {
           disabled={sending}
           style={{
             flex: 1,
-            background: "#383a40",
-            border: "1px solid #3b3d44",
+            background: "var(--room-bg)",
+            border: "1px solid var(--room-border)",
             borderRadius: 4,
-            color: "#dcddde",
+            color: "var(--room-text)",
             padding: "6px 10px",
             fontSize: 14,
           }}
@@ -340,7 +340,7 @@ export function ChatPanel({ room, identity }: Props) {
           type="submit"
           disabled={sending || !input.trim()}
           style={{
-            background: "#5865f2",
+            background: "var(--accent)",
             border: "none",
             borderRadius: 4,
             color: "#fff",

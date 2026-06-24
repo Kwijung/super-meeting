@@ -155,11 +155,11 @@ export function RecordingControls({ room, identity }: Props) {
         flexDirection: "column",
         width: 280,
         height: "100%",
-        background: "#1e1f22",
-        color: "#dcddde",
+        background: "var(--room-surface)",
+        color: "var(--room-text)",
         fontFamily: "sans-serif",
         fontSize: 14,
-        borderLeft: "1px solid #3b3d44",
+        borderLeft: "1px solid var(--room-border)",
         overflow: "hidden",
       }}
     >
@@ -168,7 +168,7 @@ export function RecordingControls({ room, identity }: Props) {
         style={{
           padding: "12px 16px",
           fontWeight: 600,
-          borderBottom: "1px solid #3b3d44",
+          borderBottom: "1px solid var(--room-border)",
           flexShrink: 0,
           display: "flex",
           alignItems: "center",
@@ -183,7 +183,7 @@ export function RecordingControls({ room, identity }: Props) {
               display: "flex",
               alignItems: "center",
               gap: 6,
-              color: "#ed4245",
+              color: "var(--rec)",
               fontSize: 13,
               fontWeight: 600,
             }}
@@ -193,7 +193,7 @@ export function RecordingControls({ room, identity }: Props) {
                 width: 8,
                 height: 8,
                 borderRadius: "50%",
-                background: "#ed4245",
+                background: "var(--rec)",
                 animation: "pulse 1.2s ease-in-out infinite",
               }}
             />
@@ -206,7 +206,7 @@ export function RecordingControls({ room, identity }: Props) {
       <div
         style={{
           padding: "12px 16px",
-          borderBottom: "1px solid #3b3d44",
+          borderBottom: "1px solid var(--room-border)",
           flexShrink: 0,
           display: "flex",
           flexDirection: "column",
@@ -218,7 +218,7 @@ export function RecordingControls({ room, identity }: Props) {
             onClick={handleStop}
             disabled={actionInFlight}
             style={{
-              background: "#ed4245",
+              background: "var(--rec)",
               border: "none",
               borderRadius: 4,
               color: "#fff",
@@ -236,7 +236,7 @@ export function RecordingControls({ room, identity }: Props) {
             onClick={handleStart}
             disabled={actionInFlight}
             style={{
-              background: "#5865f2",
+              background: "var(--accent)",
               border: "none",
               borderRadius: 4,
               color: "#fff",
@@ -251,7 +251,7 @@ export function RecordingControls({ room, identity }: Props) {
           </button>
         )}
         {recState.isRecording && recState.startedBy && (
-          <div style={{ fontSize: 12, color: "#72767d" }}>
+          <div style={{ fontSize: 12, color: "#8b95a4" }}>
             {recState.startedBy} 님이 녹화 중
           </div>
         )}
@@ -262,7 +262,7 @@ export function RecordingControls({ room, identity }: Props) {
         <div
           style={{
             padding: "8px 16px",
-            borderBottom: "1px solid #3b3d44",
+            borderBottom: "1px solid var(--room-border)",
             flexShrink: 0,
           }}
         >
@@ -273,7 +273,7 @@ export function RecordingControls({ room, identity }: Props) {
               justifyContent: "space-between",
               marginBottom: 6,
               fontSize: 12,
-              color: "#72767d",
+              color: "#8b95a4",
             }}
           >
             <span>다시보기</span>
@@ -282,7 +282,7 @@ export function RecordingControls({ room, identity }: Props) {
               style={{
                 background: "transparent",
                 border: "none",
-                color: "#72767d",
+                color: "#8b95a4",
                 cursor: "pointer",
                 fontSize: 16,
                 lineHeight: 1,
@@ -318,7 +318,7 @@ export function RecordingControls({ room, identity }: Props) {
           style={{
             padding: "4px 16px 8px",
             fontSize: 12,
-            color: "#72767d",
+            color: "#8b95a4",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -331,7 +331,7 @@ export function RecordingControls({ room, identity }: Props) {
             style={{
               background: "transparent",
               border: "none",
-              color: "#72767d",
+              color: "#8b95a4",
               cursor: "pointer",
               fontSize: 12,
               padding: 0,
@@ -346,7 +346,7 @@ export function RecordingControls({ room, identity }: Props) {
           <div
             style={{
               padding: "8px 16px",
-              color: "#72767d",
+              color: "#8b95a4",
               fontStyle: "italic",
               fontSize: 13,
             }}
@@ -360,11 +360,11 @@ export function RecordingControls({ room, identity }: Props) {
             key={rec.id}
             style={{
               padding: "6px 16px",
-              borderBottom: "1px solid #2b2d31",
+              borderBottom: "1px solid var(--room-border)",
               display: "flex",
               flexDirection: "column",
               gap: 2,
-              background: playbackId === rec.id ? "#2b2d31" : "transparent",
+              background: playbackId === rec.id ? "var(--room-bg)" : "transparent",
             }}
           >
             <div
@@ -374,7 +374,7 @@ export function RecordingControls({ room, identity }: Props) {
                 justifyContent: "space-between",
               }}
             >
-              <span style={{ fontSize: 12, color: "#dcddde" }}>
+              <span style={{ fontSize: 12, color: "var(--room-text)" }}>
                 {formatDate(rec.startedAt)}
               </span>
               <span
@@ -384,10 +384,10 @@ export function RecordingControls({ room, identity }: Props) {
                     rec.status === "completed"
                       ? "#57f287"
                       : rec.status === "active" || rec.status === "stopping"
-                      ? "#ed4245"
+                      ? "var(--rec)"
                       : rec.status === "failed"
                       ? "#faa81a"
-                      : "#72767d",
+                      : "#8b95a4",
                   fontWeight: 600,
                 }}
               >
@@ -400,7 +400,7 @@ export function RecordingControls({ room, identity }: Props) {
                   : rec.status}
               </span>
             </div>
-            <div style={{ fontSize: 11, color: "#72767d" }}>
+            <div style={{ fontSize: 11, color: "#8b95a4" }}>
               {rec.startedBy} · {formatDuration(rec.durationSeconds)}
             </div>
             {rec.status === "completed" && (
@@ -408,10 +408,10 @@ export function RecordingControls({ room, identity }: Props) {
                 <button
                   onClick={() => handlePlay(rec.id)}
                   style={{
-                    background: "#2b2d31",
-                    border: "1px solid #3b3d44",
+                    background: "var(--room-bg)",
+                    border: "1px solid var(--room-border)",
                     borderRadius: 4,
-                    color: "#dcddde",
+                    color: "var(--room-text)",
                     cursor: "pointer",
                     padding: "3px 10px",
                     fontSize: 12,
@@ -423,9 +423,9 @@ export function RecordingControls({ room, identity }: Props) {
                   onClick={() => handleOpenTab(rec.id)}
                   style={{
                     background: "transparent",
-                    border: "1px solid #3b3d44",
+                    border: "1px solid var(--room-border)",
                     borderRadius: 4,
-                    color: "#72767d",
+                    color: "#8b95a4",
                     cursor: "pointer",
                     padding: "3px 10px",
                     fontSize: 12,
