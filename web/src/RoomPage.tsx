@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { getMeeting, meetingToken, guestToken, type Meeting } from "./api";
 import { MeetingRoom } from "./MeetingRoom";
@@ -6,7 +6,7 @@ import { MeetingRoom } from "./MeetingRoom";
 type State =
   | { phase: "checking" }
   | { phase: "notfound" }
-  | { phase: "guest-form"; meeting: Meeting; error?: string }
+  | { phase: "guest-form"; meeting: Meeting; error?: string; submitting?: boolean }
   | { phase: "loading-token" }
   | { phase: "token-error"; message: string }
   | { phase: "in-room"; token: string; identity: string }
@@ -19,6 +19,14 @@ export default function RoomPage() {
 
   const [state, setState] = useState<State>({ phase: "checking" });
   const [guestName, setGuestName] = useState("");
+  const submittingRef = useRef(false);
+  const unmountedRef = useRef(false);
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+    };
+  }, []);
 
   // Step 1: verify meeting exists, then branch on host vs guest
   useEffect(() => {
@@ -71,23 +79,36 @@ export default function RoomPage() {
     const name = guestName.trim();
     if (!name || !id) return;
 
-    // Clear previous inline error
+    // In-flight guard: bail if a submit is already in progress
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+
+    // Clear previous inline error and mark submitting in UI
     setState((prev) =>
-      prev.phase === "guest-form" ? { ...prev, error: undefined } : prev
+      prev.phase === "guest-form"
+        ? { ...prev, error: undefined, submitting: true }
+        : prev
     );
 
     try {
       const token = await guestToken(id, name);
-      setState({ phase: "in-room", token, identity: name });
+      setState((prev) =>
+        prev.phase === "guest-form"
+          ? { phase: "in-room", token, identity: name }
+          : prev
+      );
     } catch (err) {
       setState((prev) =>
         prev.phase === "guest-form"
           ? {
               ...prev,
+              submitting: false,
               error: err instanceof Error ? err.message : "입장에 실패했습니다.",
             }
           : prev
       );
+    } finally {
+      submittingRef.current = false;
     }
   }
 
@@ -144,7 +165,7 @@ export default function RoomPage() {
           required
           autoFocus
         />
-        <button type="submit" disabled={!guestName.trim()}>
+        <button type="submit" disabled={!guestName.trim() || !!state.submitting}>
           입장
         </button>
         {state.error && <p style={{ color: "crimson" }}>{state.error}</p>}
@@ -161,8 +182,13 @@ export default function RoomPage() {
             // Re-show the name form; we need the meeting object — re-fetch
             setState({ phase: "checking" });
             getMeeting(id)
-              .then((meeting) => setState({ phase: "guest-form", meeting }))
-              .catch(() => setState({ phase: "notfound" }));
+              .then((meeting) => {
+                if (!unmountedRef.current)
+                  setState({ phase: "guest-form", meeting });
+              })
+              .catch(() => {
+                if (!unmountedRef.current) setState({ phase: "notfound" });
+              });
           }}
         >
           다시 입장하기
