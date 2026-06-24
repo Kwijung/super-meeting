@@ -2,6 +2,7 @@ import { LiveKitRoom, VideoConference } from "@livekit/components-react";
 import "@livekit/components-styles";
 import { LIVEKIT_URL } from "./api";
 import { ChatPanel } from "./ChatPanel";
+import { RecordingControls } from "./RecordingControls";
 
 type Props = {
   token: string;
@@ -24,6 +25,7 @@ export function MeetingRoom({ token, room, identity, onLeave }: Props) {
         <VideoConference />
       </div>
       <ChatPanel room={room} identity={identity} />
+      <RecordingControls room={room} identity={identity} />
     </LiveKitRoom>
   );
 }

@@ -1,4 +1,5 @@
 import { type ChatMessage, normalizeMessage } from "./chat";
+import type { Recording } from "./recording";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 export const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL ?? "ws://localhost:7880";
@@ -55,4 +56,23 @@ export async function deleteMessage(id: string, sender: string): Promise<void> {
 
 export async function toggleReaction(id: string, user: string, emoji: string): Promise<void> {
   await requestJSON(`/api/messages/${encodeURIComponent(id)}/reactions`, "PUT", { user, emoji });
+}
+
+// --- Recording API ---
+
+export async function startRecording(room: string, sender: string): Promise<Recording> {
+  return postJSON(`/api/rooms/${encodeURIComponent(room)}/recording/start`, { sender });
+}
+
+export async function stopRecording(room: string, sender: string): Promise<void> {
+  await requestJSON(`/api/rooms/${encodeURIComponent(room)}/recording/stop`, "POST", { sender });
+}
+
+export async function listRecordings(room: string): Promise<Recording[]> {
+  return requestJSON(`/api/rooms/${encodeURIComponent(room)}/recordings`, "GET");
+}
+
+export async function getPlaybackURL(id: string): Promise<string> {
+  const data = await requestJSON(`/api/recordings/${encodeURIComponent(id)}/playback`, "GET");
+  return (data as { url: string }).url;
 }
