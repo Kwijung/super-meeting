@@ -47,7 +47,13 @@ export default function LandingPage() {
       const m = await createMeeting(identity, title.trim() || undefined);
       const link = `${location.origin}/room/${m.id}`;
       setShareLink(link);
-      await navigator.clipboard?.writeText(link);
+      // 클립보드 복사는 best-effort: 권한 없음/비보안 컨텍스트에서 실패해도
+      // 회의 생성 자체는 성공이므로 이동을 막거나 에러로 처리하지 않는다.
+      try {
+        await navigator.clipboard?.writeText(link);
+      } catch {
+        /* 클립보드 미지원/거부 — 링크는 화면에 표시되므로 수동 복사 가능 */
+      }
       navigate(`/room/${m.id}`);
     } catch {
       setCreateError("회의 만들기에 실패했습니다.");
