@@ -76,3 +76,29 @@ export async function getPlaybackURL(id: string): Promise<string> {
   const data = await requestJSON(`/api/recordings/${encodeURIComponent(id)}/playback`, "GET");
   return (data as { url: string }).url;
 }
+
+// --- Meetings API ---
+
+export type Meeting = { id: string; createdBy: string; title?: string; createdAt?: string };
+
+export async function createMeeting(host: string, title?: string): Promise<Meeting> {
+  return postJSON("/api/meetings", { host, title: title ?? "" });
+}
+
+export async function getMeeting(id: string): Promise<Meeting> {
+  return requestJSON(`/api/meetings/${encodeURIComponent(id)}`, "GET");
+}
+
+export async function listMeetings(host: string): Promise<Meeting[]> {
+  return requestJSON(`/api/meetings?host=${encodeURIComponent(host)}`, "GET");
+}
+
+export async function meetingToken(id: string, identity: string): Promise<string> {
+  const d = await postJSON(`/api/meetings/${encodeURIComponent(id)}/token`, { identity });
+  return d.token;
+}
+
+export async function guestToken(id: string, name: string): Promise<string> {
+  const d = await postJSON(`/api/meetings/${encodeURIComponent(id)}/guest-token`, { name });
+  return d.token;
+}
