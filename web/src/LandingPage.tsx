@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { createMeeting, listMeetings, type Meeting } from "./api";
+import { Logo } from "./components/Logo";
 
 /** Extract room id from a full link or treat as raw id. */
 export function parseRoomId(input: string): string {
@@ -75,73 +76,69 @@ export default function LandingPage() {
   }
 
   return (
-    <div style={{ maxWidth: 480, margin: "10vh auto", display: "grid", gap: 32 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1 style={{ margin: 0 }}>super-meeting</h1>
-        <button onClick={handleLogout}>로그아웃</button>
-      </div>
+    <div>
+      <header className="topbar">
+        <Logo size={26} />
+        <button className="btn" onClick={handleLogout}>로그아웃</button>
+      </header>
 
-      {/* 회의 만들기 */}
-      <section style={{ display: "grid", gap: 8 }}>
-        <h2 style={{ margin: 0 }}>회의 만들기</h2>
-        <form onSubmit={handleCreate} style={{ display: "grid", gap: 8 }}>
-          <input
-            placeholder="제목 (선택)"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <button type="submit" disabled={creating}>
-            {creating ? "생성 중…" : "회의 만들기"}
-          </button>
-        </form>
-        {shareLink && (
-          <p style={{ wordBreak: "break-all" }}>
-            공유 링크: <a href={shareLink}>{shareLink}</a>
-          </p>
-        )}
-        {createError && <p style={{ color: "crimson" }}>{createError}</p>}
-      </section>
+      <main style={{ maxWidth: 720, margin: "0 auto", padding: "32px 24px", display: "grid", gap: 24, width: "100%" }}>
+        {/* 회의 만들기 */}
+        <section className="card">
+          <h2 className="section-title">회의 만들기</h2>
+          <form onSubmit={handleCreate} style={{ display: "flex", gap: 8 }}>
+            <input
+              className="input"
+              placeholder="제목 (선택)"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <button className="btn btn-primary" type="submit" disabled={creating}>만들기</button>
+          </form>
+          {shareLink && (
+            <p className="muted" style={{ marginTop: 10 }}>
+              공유 링크: <a className="link code" href={shareLink}>{shareLink}</a>
+            </p>
+          )}
+          {createError && <p className="error">{createError}</p>}
+        </section>
 
-      {/* 참가 */}
-      <section style={{ display: "grid", gap: 8 }}>
-        <h2 style={{ margin: 0 }}>참가</h2>
-        <form onSubmit={handleJoin} style={{ display: "grid", gap: 8 }}>
-          <input
-            placeholder="회의 ID 또는 링크"
-            value={joinInput}
-            onChange={(e) => setJoinInput(e.target.value)}
-          />
-          <button type="submit">참가</button>
-        </form>
-      </section>
+        {/* 참가 */}
+        <section className="card">
+          <h2 className="section-title">참가</h2>
+          <form onSubmit={handleJoin} style={{ display: "flex", gap: 8 }}>
+            <input
+              className="input"
+              placeholder="회의 ID 또는 링크"
+              value={joinInput}
+              onChange={(e) => setJoinInput(e.target.value)}
+            />
+            <button className="btn" type="submit">참가</button>
+          </form>
+        </section>
 
-      {/* 내 기록 */}
-      <section style={{ display: "grid", gap: 8 }}>
-        <h2 style={{ margin: 0 }}>내 기록</h2>
-        {meetingsError || meetings.length === 0 ? (
-          <p>회의가 없습니다.</p>
-        ) : (
-          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
-            {meetings.map((m) => (
-              <li
+        {/* 내 기록 */}
+        <section className="card">
+          <h2 className="section-title">내 기록</h2>
+          {meetingsError || meetings.length === 0 ? (
+            <p className="muted">회의가 없습니다.</p>
+          ) : (
+            meetings.map((m) => (
+              <div
                 key={m.id}
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--border)" }}
               >
-                <span>
-                  <strong>{m.title || m.id}</strong>
-                  {m.title && <span style={{ color: "#888", marginLeft: 6, fontSize: "0.85em" }}>{m.id}</span>}
-                  {m.createdAt && (
-                    <span style={{ color: "#888", marginLeft: 6, fontSize: "0.85em" }}>
-                      {new Date(m.createdAt).toLocaleString()}
-                    </span>
-                  )}
+                <b>{m.title || "(제목 없음)"}</b>
+                <span className="code">{m.id}</span>
+                <span className="muted" style={{ fontSize: 13 }}>
+                  {m.createdAt && new Date(m.createdAt).toLocaleString("ko-KR")}
                 </span>
-                <button onClick={() => navigate(`/room/${m.id}`)}>열기</button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                <button className="btn" style={{ marginLeft: "auto" }} onClick={() => navigate(`/room/${m.id}`)}>열기</button>
+              </div>
+            ))
+          )}
+        </section>
+      </main>
     </div>
   );
 }
