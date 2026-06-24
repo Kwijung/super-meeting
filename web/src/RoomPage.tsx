@@ -176,6 +176,8 @@ export default function RoomPage() {
               placeholder="이름을 입력하세요"
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
+              autoFocus
+              required
             />
           </div>
           {state.error && <p className="error">{state.error}</p>}
