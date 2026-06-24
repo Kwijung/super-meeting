@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -17,7 +16,6 @@ func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logg
 	r := chi.NewRouter()
 	r.Post("/api/login", loginHandler(a))
 	r.Post("/api/rooms", createRoomHandler(rooms))
-	r.Post("/api/rooms/{room}/token", tokenHandler(iss))
 	r.Post("/webhook/livekit", webhookHandler(logger, rec, webhookAPIKey, webhookAPISecret))
 	r.Post("/api/rooms/{room}/messages", postMessageHandler(chat))
 	r.Get("/api/rooms/{room}/messages", historyHandler(chat))
@@ -85,25 +83,3 @@ func createRoomHandler(rooms room.Service) http.HandlerFunc {
 	}
 }
 
-func tokenHandler(iss *token.Issuer) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		roomName := chi.URLParam(r, "room")
-		var body struct {
-			Identity string `json:"identity"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			writeJSON(w, 400, map[string]string{"error": "bad request"})
-			return
-		}
-		if body.Identity == "" {
-			writeJSON(w, 400, map[string]string{"error": "identity required"})
-			return
-		}
-		jwt, err := iss.Issue(body.Identity, roomName, time.Hour)
-		if err != nil {
-			writeJSON(w, 500, map[string]string{"error": err.Error()})
-			return
-		}
-		writeJSON(w, 200, map[string]string{"token": jwt})
-	}
-}

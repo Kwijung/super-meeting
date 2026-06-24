@@ -27,11 +27,6 @@ export async function login(username: string, password: string): Promise<string>
   return data.identity;
 }
 
-export async function getToken(room: string, identity: string): Promise<string> {
-  const data = await postJSON(`/api/rooms/${encodeURIComponent(room)}/token`, { identity });
-  return data.token;
-}
-
 // --- Chat API ---
 
 export async function sendMessage(room: string, sender: string, body: string): Promise<ChatMessage> {

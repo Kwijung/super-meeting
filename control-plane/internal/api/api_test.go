@@ -98,25 +98,3 @@ func TestCreateRoom_InvalidTypeDefaultsToInteractive(t *testing.T) {
 	}
 }
 
-func TestIssueToken_OK(t *testing.T) {
-	rec := post(t, newTestRouter(), "/api/rooms/room-a/token",
-		map[string]string{"identity": "alice"})
-	if rec.Code != 200 {
-		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body)
-	}
-	var got map[string]string
-	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-		t.Fatalf("failed to unmarshal response: %v", err)
-	}
-	if got["token"] == "" {
-		t.Fatal("empty token in response")
-	}
-}
-
-func TestIssueToken_MissingIdentity(t *testing.T) {
-	rec := post(t, newTestRouter(), "/api/rooms/room-a/token",
-		map[string]string{})
-	if rec.Code != 400 {
-		t.Fatalf("want 400, got %d", rec.Code)
-	}
-}
