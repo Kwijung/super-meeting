@@ -31,14 +31,26 @@ export function RecordingControls({ room, identity }: Props) {
   const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
   const [playbackId, setPlaybackId] = useState<string | null>(null);
   const prevRefreshSignal = useRef(0);
+  const mountedRef = useRef(true);
+
+  // Unmount guard
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Load recordings list
   const refreshList = useCallback(() => {
     setLoadingList(true);
     listRecordings(room)
-      .then(setRecordings)
+      .then((recs) => {
+        if (mountedRef.current) setRecordings(recs);
+      })
       .catch(console.error)
-      .finally(() => setLoadingList(false));
+      .finally(() => {
+        if (mountedRef.current) setLoadingList(false);
+      });
   }, [room]);
 
   // Initial load
@@ -72,7 +84,7 @@ export function RecordingControls({ room, identity }: Props) {
 
   useDataChannel(handleDataMessage);
 
-  async function handleStart() {
+  const handleStart = useCallback(async () => {
     if (actionInFlight) return;
     setActionInFlight(true);
     try {
@@ -82,9 +94,9 @@ export function RecordingControls({ room, identity }: Props) {
     } finally {
       setActionInFlight(false);
     }
-  }
+  }, [actionInFlight, room, identity]);
 
-  async function handleStop() {
+  const handleStop = useCallback(async () => {
     if (actionInFlight) return;
     setActionInFlight(true);
     try {
@@ -94,17 +106,30 @@ export function RecordingControls({ room, identity }: Props) {
     } finally {
       setActionInFlight(false);
     }
-  }
+  }, [actionInFlight, room, identity]);
 
-  async function handlePlay(id: string) {
+  const handlePlay = useCallback((id: string) => {
+    (async () => {
+      try {
+        const url = await getPlaybackURL(id);
+        if (mountedRef.current) {
+          setPlaybackUrl(url);
+          setPlaybackId(id);
+        }
+      } catch (err) {
+        console.error("getPlaybackURL failed:", err);
+      }
+    })();
+  }, []);
+
+  const handleOpenTab = useCallback(async (id: string) => {
     try {
       const url = await getPlaybackURL(id);
-      setPlaybackUrl(url);
-      setPlaybackId(id);
+      window.open(url, "_blank", "noopener,noreferrer");
     } catch (err) {
       console.error("getPlaybackURL failed:", err);
     }
-  }
+  }, []);
 
   function formatDuration(seconds?: number): string {
     if (seconds == null) return "—";
@@ -387,14 +412,7 @@ export function RecordingControls({ room, identity }: Props) {
                   재생
                 </button>
                 <button
-                  onClick={async () => {
-                    try {
-                      const url = await getPlaybackURL(rec.id);
-                      window.open(url, "_blank", "noopener,noreferrer");
-                    } catch (err) {
-                      console.error("getPlaybackURL failed:", err);
-                    }
-                  }}
+                  onClick={() => handleOpenTab(rec.id)}
                   style={{
                     background: "transparent",
                     border: "1px solid #3b3d44",
