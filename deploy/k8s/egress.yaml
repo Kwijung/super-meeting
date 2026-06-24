@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: egress-config
+data:
+  config.yaml: |
+    api_key: devkey
+    api_secret: devsecret-at-least-32-chars-long-xxxxx
+    ws_url: ws://livekit:7880
+    redis:
+      address: redis-master:6379
+    s3:
+      access_key: minioadmin
+      secret: minioadmin
+      endpoint: minio:9000
+      bucket: recordings
+      force_path_style: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: egress
+  template:
+    metadata:
+      labels:
+        app: egress
+    spec:
+      containers:
+        - name: egress
+          image: livekit/egress:latest
+          env:
+            - name: EGRESS_CONFIG_FILE
+              value: /etc/egress/config.yaml
+          volumeMounts:
+            - name: egress-config
+              mountPath: /etc/egress
+            - name: dev-shm
+              mountPath: /dev/shm
+          securityContext:
+            capabilities:
+              add:
+                - SYS_ADMIN
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+      volumes:
+        - name: egress-config
+          configMap:
+            name: egress-config
+        - name: dev-shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi

@@ -148,3 +148,53 @@ instead of `import.meta.env`.
 
 The Helm values expose UDP ports 50000–60000 for RTC media. Ensure your cloud provider's firewall/security
 group allows inbound UDP traffic on this range to the LiveKit node(s).
+
+## 9. Deploy LiveKit Egress
+
+Egress transcodes and records room sessions using headless Chromium. Apply after LiveKit and Redis are ready:
+
+```bash
+kubectl apply -f deploy/k8s/egress.yaml
+kubectl rollout status deployment/egress
+```
+
+> **Resource requirements:** Egress runs headless Chrome for video composition. Chrome requires the
+> `SYS_ADMIN` Linux capability (for its sandbox) and a shared-memory device. The manifest:
+> - Adds `SYS_ADMIN` to the container's `securityContext.capabilities`.
+> - Mounts a `Memory`-medium `emptyDir` (1 Gi limit) at `/dev/shm`.
+>
+> Expect at least **500 m CPU / 512 Mi RAM per pod** at idle and up to **2 CPU / 4 Gi RAM** under
+> active recording. Size your nodes accordingly and consider setting a
+> `PodDisruptionBudget` so in-progress recordings are not interrupted.
+>
+> **Production note:** Replace the `devkey`/`devsecret-at-least-32-chars-long-xxxxx` values in the
+> `egress-config` ConfigMap with your real LiveKit credentials (or reference a Secret). The S3
+> section in the ConfigMap should be updated to point at your production object storage (see §10).
+
+## 10. Deploy MinIO (Dev/Demo Object Storage)
+
+MinIO provides S3-compatible object storage for egress recordings. It is included for local
+development and demo clusters only.
+
+```bash
+kubectl apply -f deploy/k8s/minio.yaml
+# Wait for the StatefulSet to be ready
+kubectl rollout status statefulset/minio
+# The minio-create-bucket Job runs automatically and creates the "recordings" bucket.
+kubectl wait --for=condition=complete job/minio-create-bucket --timeout=120s
+```
+
+Egress credentials and bucket are wired into `control-plane-secrets` (`MINIO_ENDPOINT`,
+`MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`).
+
+> **Storage class:** The `volumeClaimTemplates` in `minio.yaml` do not specify a `storageClassName`
+> — the cluster's default storage class is used. If your cluster has no default, add
+> `storageClassName: <your-class>` under `spec` in `volumeClaimTemplates`.
+>
+> **Production:** Replace in-cluster MinIO with a managed object-storage service (AWS S3, GCS,
+> Azure Blob Storage, etc.). Update the four `MINIO_*` keys in `control-plane-secrets` to point at
+> the managed bucket — the control-plane and Egress configs consume these values without any further
+> code changes. For AWS S3, omit `MINIO_ENDPOINT` (or leave it empty) and the AWS SDK will default
+> to the regional endpoint; set `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` to an IAM access key, or
+> use IRSA / Workload Identity to avoid long-lived credentials entirely. The `minio.yaml` manifest
+> can be omitted entirely in production.
