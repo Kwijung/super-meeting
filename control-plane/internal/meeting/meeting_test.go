@@ -2,7 +2,10 @@ package meeting
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/iacloud/super-meeting/control-plane/internal/db"
 	"github.com/jackc/pgx/v5"
@@ -76,5 +79,34 @@ func TestListByHost(t *testing.T) {
 	got, err := s.ListByHost(context.Background(), "alice")
 	if err != nil || len(got) != 1 {
 		t.Fatalf("list: %d err=%v", len(got), err)
+	}
+}
+
+// TestMeeting_WireShape verifies that Meeting serializes to camelCase JSON keys.
+// This is a regression guard: without json tags the fields would be PascalCase
+// (CreatedBy, CreatedAt) and break the frontend contract.
+func TestMeeting_WireShape(t *testing.T) {
+	m := Meeting{
+		ID:        "abc-123",
+		CreatedBy: "alice",
+		Title:     "standup",
+		CreatedAt: time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC),
+	}
+	b, err := json.Marshal(m)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	s := string(b)
+	if !strings.Contains(s, `"createdBy"`) {
+		t.Errorf("want camelCase createdBy, got: %s", s)
+	}
+	if !strings.Contains(s, `"createdAt"`) {
+		t.Errorf("want camelCase createdAt, got: %s", s)
+	}
+	if strings.Contains(s, `"CreatedBy"`) {
+		t.Errorf("must NOT contain PascalCase CreatedBy, got: %s", s)
+	}
+	if strings.Contains(s, `"CreatedAt"`) {
+		t.Errorf("must NOT contain PascalCase CreatedAt, got: %s", s)
 	}
 }

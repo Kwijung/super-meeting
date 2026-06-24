@@ -25,10 +25,10 @@ var _ Querier = (*db.Queries)(nil)
 
 // Meeting is the domain DTO returned by the service.
 type Meeting struct {
-	ID        string
-	CreatedBy string
-	Title     string
-	CreatedAt time.Time
+	ID        string    `json:"id"`
+	CreatedBy string    `json:"createdBy"`
+	Title     string    `json:"title,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 // Service provides meeting operations backed by a Querier.

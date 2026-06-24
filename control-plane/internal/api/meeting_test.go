@@ -115,3 +115,28 @@ func TestGuestToken_400_EmptyName(t *testing.T) {
 		t.Fatalf("want 400, got %d", rec.Code)
 	}
 }
+
+func TestMeetingToken_200_WhenExists(t *testing.T) {
+	rec := post(t, routerWithMeeting("abc-defg-hij"), "/api/meetings/abc-defg-hij/token", map[string]string{"identity": "alice"})
+	if rec.Code != 200 {
+		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body)
+	}
+	var got map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got["token"] == "" {
+		t.Fatalf("expected token, got %s err=%v", rec.Body, err)
+	}
+}
+
+func TestMeetingToken_404_WhenMeetingMissing(t *testing.T) {
+	rec := post(t, routerWithNoMeeting(), "/api/meetings/nope-xxxx-yyy/token", map[string]string{"identity": "alice"})
+	if rec.Code != 404 {
+		t.Fatalf("want 404, got %d", rec.Code)
+	}
+}
+
+func TestMeetingToken_400_EmptyIdentity(t *testing.T) {
+	rec := post(t, routerWithMeeting("abc-defg-hij"), "/api/meetings/abc-defg-hij/token", map[string]string{"identity": ""})
+	if rec.Code != 400 {
+		t.Fatalf("want 400, got %d", rec.Code)
+	}
+}
