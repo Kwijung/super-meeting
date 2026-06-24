@@ -29,13 +29,13 @@ var ErrNoActiveRecording = errors.New("no active recording")
 
 // RecordingDTO is the public representation of a recording returned by Service methods.
 type RecordingDTO struct {
-	ID              string
-	Room            string
-	Status          string
-	StartedBy       string
-	StartedAt       time.Time
-	EndedAt         *time.Time
-	DurationSeconds *int32
+	ID              string     `json:"id"`
+	Room            string     `json:"room"`
+	Status          string     `json:"status"`
+	StartedBy       string     `json:"startedBy"`
+	StartedAt       time.Time  `json:"startedAt"`
+	EndedAt         *time.Time `json:"endedAt,omitempty"`
+	DurationSeconds *int32     `json:"durationSeconds,omitempty"`
 }
 
 // Querier is the subset of db.Queries methods used by Service.

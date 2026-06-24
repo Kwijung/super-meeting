@@ -381,21 +381,29 @@ export function RecordingControls({ room, identity }: Props) {
                 style={{
                   fontSize: 11,
                   color:
-                    rec.status === "ready"
+                    rec.status === "completed"
                       ? "#57f287"
-                      : rec.status === "recording"
+                      : rec.status === "active" || rec.status === "stopping"
                       ? "#ed4245"
+                      : rec.status === "failed"
+                      ? "#faa81a"
                       : "#72767d",
                   fontWeight: 600,
                 }}
               >
-                {rec.status}
+                {rec.status === "completed"
+                  ? "완료"
+                  : rec.status === "active" || rec.status === "stopping"
+                  ? "녹화 중"
+                  : rec.status === "failed"
+                  ? "실패"
+                  : rec.status}
               </span>
             </div>
             <div style={{ fontSize: 11, color: "#72767d" }}>
               {rec.startedBy} · {formatDuration(rec.durationSeconds)}
             </div>
-            {rec.status === "ready" && (
+            {rec.status === "completed" && (
               <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                 <button
                   onClick={() => handlePlay(rec.id)}

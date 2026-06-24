@@ -15,7 +15,7 @@ describe("applyRecordingEvent", () => {
       data: {
         id: "rec-1",
         room: "daily",
-        status: "recording",
+        status: "active",
         startedBy: "alice",
         startedAt: "2026-06-24T00:00:00Z",
       },
