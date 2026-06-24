@@ -1,3 +1,141 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { createMeeting, listMeetings, type Meeting } from "./api";
+
+/** Extract room id from a full link or treat as raw id. */
+export function parseRoomId(input: string): string {
+  const trimmed = input.trim();
+  const match = trimmed.match(/\/room\/([^/?#]+)/);
+  return match ? match[1] : trimmed;
+}
+
 export default function LandingPage() {
-  return <h1>Landing</h1>;
+  const navigate = useNavigate();
+  const rawIdentity = localStorage.getItem("sm.identity");
+  const identity = rawIdentity ?? "";
+
+  const [title, setTitle] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string>();
+  const [shareLink, setShareLink] = useState<string>();
+
+  const [joinInput, setJoinInput] = useState("");
+
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [meetingsError, setMeetingsError] = useState(false);
+
+  useEffect(() => {
+    // Guard: shouldn't happen behind RequireAuth, but be safe
+    if (!rawIdentity) {
+      navigate("/login");
+      return;
+    }
+    listMeetings(identity)
+      .then(setMeetings)
+      .catch((err) => {
+        console.error("listMeetings failed:", err);
+        setMeetingsError(true);
+      });
+  }, [identity, rawIdentity, navigate]);
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    setCreateError(undefined);
+    setShareLink(undefined);
+    setCreating(true);
+    try {
+      const m = await createMeeting(identity, title.trim() || undefined);
+      const link = `${location.origin}/room/${m.id}`;
+      setShareLink(link);
+      await navigator.clipboard?.writeText(link);
+      navigate(`/room/${m.id}`);
+    } catch {
+      setCreateError("회의 만들기에 실패했습니다.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  function handleJoin(e: React.FormEvent) {
+    e.preventDefault();
+    const id = parseRoomId(joinInput);
+    if (!id) return;
+    navigate(`/room/${id}`);
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("sm.identity");
+    navigate("/login");
+  }
+
+  return (
+    <div style={{ maxWidth: 480, margin: "10vh auto", display: "grid", gap: 32 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h1 style={{ margin: 0 }}>super-meeting</h1>
+        <button onClick={handleLogout}>로그아웃</button>
+      </div>
+
+      {/* 회의 만들기 */}
+      <section style={{ display: "grid", gap: 8 }}>
+        <h2 style={{ margin: 0 }}>회의 만들기</h2>
+        <form onSubmit={handleCreate} style={{ display: "grid", gap: 8 }}>
+          <input
+            placeholder="제목 (선택)"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <button type="submit" disabled={creating}>
+            {creating ? "생성 중…" : "회의 만들기"}
+          </button>
+        </form>
+        {shareLink && (
+          <p style={{ wordBreak: "break-all" }}>
+            공유 링크: <a href={shareLink}>{shareLink}</a>
+          </p>
+        )}
+        {createError && <p style={{ color: "crimson" }}>{createError}</p>}
+      </section>
+
+      {/* 참가 */}
+      <section style={{ display: "grid", gap: 8 }}>
+        <h2 style={{ margin: 0 }}>참가</h2>
+        <form onSubmit={handleJoin} style={{ display: "grid", gap: 8 }}>
+          <input
+            placeholder="회의 ID 또는 링크"
+            value={joinInput}
+            onChange={(e) => setJoinInput(e.target.value)}
+          />
+          <button type="submit">참가</button>
+        </form>
+      </section>
+
+      {/* 내 기록 */}
+      <section style={{ display: "grid", gap: 8 }}>
+        <h2 style={{ margin: 0 }}>내 기록</h2>
+        {meetingsError || meetings.length === 0 ? (
+          <p>회의가 없습니다.</p>
+        ) : (
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
+            {meetings.map((m) => (
+              <li
+                key={m.id}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}
+              >
+                <span>
+                  <strong>{m.title || m.id}</strong>
+                  {m.title && <span style={{ color: "#888", marginLeft: 6, fontSize: "0.85em" }}>{m.id}</span>}
+                  {m.createdAt && (
+                    <span style={{ color: "#888", marginLeft: 6, fontSize: "0.85em" }}>
+                      {new Date(m.createdAt).toLocaleString()}
+                    </span>
+                  )}
+                </span>
+                <button onClick={() => navigate(`/room/${m.id}`)}>열기</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
 }
