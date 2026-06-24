@@ -170,6 +170,8 @@ kubectl rollout status deployment/egress
 > **Production note:** Replace the `devkey`/`devsecret-at-least-32-chars-long-xxxxx` values in the
 > `egress-config` ConfigMap with your real LiveKit credentials (or reference a Secret). The S3
 > section in the ConfigMap should be updated to point at your production object storage (see §10).
+> For production with TLS-terminated LiveKit, update the egress ConfigMap's `ws_url` from 
+> `ws://livekit:7880` to your `wss://` endpoint.
 
 ## 10. Deploy MinIO (Dev/Demo Object Storage)
 

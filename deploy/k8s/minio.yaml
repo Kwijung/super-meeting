@@ -83,6 +83,7 @@ kind: Job
 metadata:
   name: minio-create-bucket
 spec:
+  backoffLimit: 3
   template:
     spec:
       restartPolicy: OnFailure
