@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { getMeeting, meetingToken, guestToken, type Meeting } from "./api";
 import { MeetingRoom } from "./MeetingRoom";
+import { Logo } from "./components/Logo";
 
 type State =
   | { phase: "checking" }
@@ -122,78 +123,94 @@ export default function RoomPage() {
 
   // --- Render ---
 
-  if (!id || state.phase === "notfound") {
+  if (state.phase === "checking" || state.phase === "loading-token") {
     return (
-      <div style={{ display: "grid", gap: 8, maxWidth: 320, margin: "10vh auto" }}>
-        <p>회의를 찾을 수 없습니다.</p>
-        <Link to="/">홈으로 돌아가기</Link>
+      <div className="app-shell">
+        <div className="card" style={{ textAlign: "center" }}>
+          <Logo size={30} />
+          <p className="muted" style={{ marginTop: 12 }}>연결 중…</p>
+        </div>
       </div>
     );
   }
 
-  if (state.phase === "checking" || state.phase === "loading-token") {
-    const msg = state.phase === "checking" ? "확인 중…" : "연결 중…";
+  if (!id || state.phase === "notfound") {
     return (
-      <div style={{ display: "grid", gap: 8, maxWidth: 320, margin: "10vh auto" }}>
-        <p>{msg}</p>
+      <div className="app-shell">
+        <div className="card" style={{ textAlign: "center" }}>
+          <Logo size={30} />
+          <p style={{ margin: "14px 0 8px" }}>회의를 찾을 수 없습니다.</p>
+          <a className="link" href="/">홈으로 돌아가기</a>
+        </div>
       </div>
     );
   }
 
   if (state.phase === "token-error") {
     return (
-      <div style={{ display: "grid", gap: 8, maxWidth: 320, margin: "10vh auto" }}>
-        <p style={{ color: "crimson" }}>{state.message}</p>
-        <Link to="/">홈으로 돌아가기</Link>
+      <div className="app-shell">
+        <div className="card" style={{ textAlign: "center" }}>
+          <Logo size={30} />
+          <p style={{ margin: "14px 0 8px" }}>{state.message || "입장에 실패했습니다."}</p>
+          <a className="link" href="/">홈으로 돌아가기</a>
+        </div>
       </div>
     );
   }
 
   if (state.phase === "guest-form") {
-    const meetingTitle = state.meeting.title || state.meeting.id;
     return (
-      <form
-        onSubmit={handleGuestSubmit}
-        style={{ display: "grid", gap: 8, maxWidth: 320, margin: "10vh auto" }}
-      >
-        <h1 style={{ margin: 0 }}>super-meeting</h1>
-        <p style={{ margin: 0, color: "#555" }}>{meetingTitle}</p>
-        <input
-          placeholder="이름을 입력하세요"
-          value={guestName}
-          onChange={(e) => setGuestName(e.target.value)}
-          required
-          autoFocus
-        />
-        <button type="submit" disabled={!guestName.trim() || !!state.submitting}>
-          입장
-        </button>
-        {state.error && <p style={{ color: "crimson" }}>{state.error}</p>}
-      </form>
+      <div className="app-shell">
+        <form className="card" onSubmit={handleGuestSubmit}>
+          <div style={{ display: "grid", placeItems: "center", marginBottom: 16 }}>
+            <Logo size={30} />
+            {state.meeting?.title && (
+              <p className="muted" style={{ marginTop: 10 }}>{state.meeting.title}</p>
+            )}
+          </div>
+          <div className="field">
+            <label htmlFor="g">이름</label>
+            <input
+              id="g"
+              className="input"
+              placeholder="이름을 입력하세요"
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+            />
+          </div>
+          {state.error && <p className="error">{state.error}</p>}
+          <button className="btn btn-primary" type="submit" disabled={!guestName.trim() || !!state.submitting}>
+            입장
+          </button>
+        </form>
+      </div>
     );
   }
 
   if (state.phase === "guest-left") {
     return (
-      <div style={{ display: "grid", gap: 8, maxWidth: 320, margin: "10vh auto" }}>
-        <p>회의에서 나갔습니다.</p>
-        <button
-          onClick={() => {
-            // Re-show the name form; we need the meeting object — re-fetch
-            setState({ phase: "checking" });
-            getMeeting(id)
-              .then((meeting) => {
-                if (!unmountedRef.current)
-                  setState({ phase: "guest-form", meeting });
-              })
-              .catch(() => {
-                if (!unmountedRef.current) setState({ phase: "notfound" });
-              });
-          }}
-        >
-          다시 입장하기
-        </button>
-        <Link to="/">홈으로 돌아가기</Link>
+      <div className="app-shell">
+        <div className="card" style={{ textAlign: "center" }}>
+          <Logo size={30} />
+          <p style={{ margin: "14px 0 12px" }}>회의에서 나갔습니다.</p>
+          <button
+            className="btn"
+            onClick={() => {
+              // Re-show the name form; we need the meeting object — re-fetch
+              setState({ phase: "checking" });
+              getMeeting(id)
+                .then((meeting) => {
+                  if (!unmountedRef.current)
+                    setState({ phase: "guest-form", meeting });
+                })
+                .catch(() => {
+                  if (!unmountedRef.current) setState({ phase: "notfound" });
+                });
+            }}
+          >
+            다시 입장하기
+          </button>
+        </div>
       </div>
     );
   }
