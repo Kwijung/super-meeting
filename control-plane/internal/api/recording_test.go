@@ -15,7 +15,7 @@ import (
 // newTestRouterWithRecording constructs a test router with a custom recordingService.
 func newTestRouterWithRecording(rec recordingService) http.Handler {
 	iss := token.NewIssuer("k", "secret-32-chars-xxxxxxxxxxxxxxxxx")
-	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)), &fakeChat{}, rec, "devkey", "devsecret-at-least-32-chars-long-xxxxx")
+	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)), &fakeChat{}, rec, "devkey", "devsecret-at-least-32-chars-long-xxxxx", &fakeMeeting{})
 }
 
 // fakeRecording is a happy-path recordingService fake.

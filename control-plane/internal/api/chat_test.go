@@ -67,7 +67,7 @@ func (f *forbiddenChat) Delete(_ context.Context, _, _ string) error {
 
 func newTestRouterWithChat(cs chatService) http.Handler {
 	iss := token.NewIssuer("k", "secret-32-chars-xxxxxxxxxxxxxxxxx")
-	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)), cs, &fakeRecording{}, "devkey", "devsecret-at-least-32-chars-long-xxxxx")
+	return NewRouter(fakeAuth{}, &fakeRooms{}, iss, slog.New(slog.NewTextHandler(io.Discard, nil)), cs, &fakeRecording{}, "devkey", "devsecret-at-least-32-chars-long-xxxxx", &fakeMeeting{})
 }
 
 func routerWithForbidden() http.Handler {

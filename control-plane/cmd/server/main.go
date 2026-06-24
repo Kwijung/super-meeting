@@ -11,6 +11,7 @@ import (
 	"github.com/iacloud/super-meeting/control-plane/internal/chat"
 	"github.com/iacloud/super-meeting/control-plane/internal/config"
 	dbpkg "github.com/iacloud/super-meeting/control-plane/internal/db"
+	"github.com/iacloud/super-meeting/control-plane/internal/meeting"
 	"github.com/iacloud/super-meeting/control-plane/internal/recording"
 	"github.com/iacloud/super-meeting/control-plane/internal/room"
 	"github.com/iacloud/super-meeting/control-plane/internal/storage"
@@ -58,8 +59,9 @@ func main() {
 		os.Exit(1)
 	}
 	recSvc := recording.NewService(dbpkg.New(pool), egress, broadcaster, store)
+	meetingSvc := meeting.NewService(dbpkg.New(pool), meeting.GenerateID)
 
-	handler := api.NewRouter(a, rooms, iss, logger, chatSvc, recSvc, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
+	handler := api.NewRouter(a, rooms, iss, logger, chatSvc, recSvc, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret, meetingSvc)
 
 	logger.Info("listening", "addr", cfg.HTTPAddr)
 	if err := http.ListenAndServe(cfg.HTTPAddr, handler); err != nil {

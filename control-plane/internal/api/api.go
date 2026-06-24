@@ -13,7 +13,7 @@ import (
 	"github.com/iacloud/super-meeting/control-plane/internal/token"
 )
 
-func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logger *slog.Logger, chat chatService, rec recordingService, webhookAPIKey, webhookAPISecret string) http.Handler {
+func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logger *slog.Logger, chat chatService, rec recordingService, webhookAPIKey, webhookAPISecret string, meetings meetingService) http.Handler {
 	r := chi.NewRouter()
 	r.Post("/api/login", loginHandler(a))
 	r.Post("/api/rooms", createRoomHandler(rooms))
@@ -28,6 +28,11 @@ func NewRouter(a auth.Authenticator, rooms room.Service, iss *token.Issuer, logg
 	r.Post("/api/rooms/{room}/recording/stop", stopRecordingHandler(rec))
 	r.Get("/api/rooms/{room}/recordings", listRecordingsHandler(rec))
 	r.Get("/api/recordings/{id}/playback", playbackURLHandler(rec))
+	r.Post("/api/meetings", createMeetingHandler(meetings))
+	r.Get("/api/meetings/{id}", getMeetingHandler(meetings))
+	r.Get("/api/meetings", listMeetingsHandler(meetings))
+	r.Post("/api/meetings/{id}/token", meetingTokenHandler(meetings, iss))
+	r.Post("/api/meetings/{id}/guest-token", guestTokenHandler(meetings, iss))
 	return r
 }
 
