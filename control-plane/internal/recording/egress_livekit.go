@@ -2,10 +2,22 @@ package recording
 
 import (
 	"context"
+	"strings"
 
 	"github.com/livekit/protocol/livekit"
 	lksdk "github.com/livekit/server-sdk-go/v2"
 )
+
+// normalizeEndpoint ensures the endpoint has an http:// or https:// scheme.
+// LiveKit Egress's AWS S3 client requires a full URI for custom endpoints;
+// a bare host:port causes a silent upload failure.
+// If the endpoint already has a scheme it is returned unchanged (https:// passes through for TLS MinIO).
+func normalizeEndpoint(endpoint string) string {
+	if strings.HasPrefix(endpoint, "http://") || strings.HasPrefix(endpoint, "https://") {
+		return endpoint
+	}
+	return "http://" + endpoint
+}
 
 type liveKitEgress struct {
 	client *lksdk.EgressClient
@@ -34,7 +46,7 @@ func (e *liveKitEgress) StartRoomComposite(ctx context.Context, room, objectKey 
 				// EncodedFileOutput.Output is a oneof; use the S3 wrapper.
 				Output: &livekit.EncodedFileOutput_S3{
 					S3: &livekit.S3Upload{
-						Endpoint:       e.minio.Endpoint,
+						Endpoint:       normalizeEndpoint(e.minio.Endpoint),
 						AccessKey:      e.minio.AccessKey,
 						Secret:         e.minio.SecretKey,
 						Bucket:         e.minio.Bucket,
