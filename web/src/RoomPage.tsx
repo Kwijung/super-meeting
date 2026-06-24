@@ -210,6 +210,7 @@ export default function RoomPage() {
           >
             다시 입장하기
           </button>
+          <a className="link" href="/" style={{ display: "inline-block", marginTop: 12 }}>홈으로 돌아가기</a>
         </div>
       </div>
     );
