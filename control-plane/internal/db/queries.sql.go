@@ -79,6 +79,30 @@ func (q *Queries) CountActiveByRoom(ctx context.Context, roomName string) (int64
 	return count, err
 }
 
+const createMeeting = `-- name: CreateMeeting :one
+INSERT INTO meetings (id, created_by, title)
+VALUES ($1, $2, $3)
+RETURNING id, created_by, title, created_at
+`
+
+type CreateMeetingParams struct {
+	ID        string      `json:"id"`
+	CreatedBy string      `json:"created_by"`
+	Title     pgtype.Text `json:"title"`
+}
+
+func (q *Queries) CreateMeeting(ctx context.Context, arg CreateMeetingParams) (Meeting, error) {
+	row := q.db.QueryRow(ctx, createMeeting, arg.ID, arg.CreatedBy, arg.Title)
+	var i Meeting
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedBy,
+		&i.Title,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const createMessage = `-- name: CreateMessage :one
 INSERT INTO messages (id, room_name, sender_identity, body)
 VALUES ($1, $2, $3, $4)
@@ -148,6 +172,22 @@ func (q *Queries) CreateRecording(ctx context.Context, arg CreateRecordingParams
 	return i, err
 }
 
+const getMeeting = `-- name: GetMeeting :one
+SELECT id, created_by, title, created_at FROM meetings WHERE id = $1
+`
+
+func (q *Queries) GetMeeting(ctx context.Context, id string) (Meeting, error) {
+	row := q.db.QueryRow(ctx, getMeeting, id)
+	var i Meeting
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedBy,
+		&i.Title,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getMessage = `-- name: GetMessage :one
 SELECT id, room_name, sender_identity, body, created_at, edited_at, deleted_at FROM messages WHERE id = $1
 `
@@ -209,6 +249,35 @@ func (q *Queries) GetRecordingByEgressID(ctx context.Context, egressID string) (
 		&i.SizeBytes,
 	)
 	return i, err
+}
+
+const listMeetingsByHost = `-- name: ListMeetingsByHost :many
+SELECT id, created_by, title, created_at FROM meetings WHERE created_by = $1 ORDER BY created_at DESC
+`
+
+func (q *Queries) ListMeetingsByHost(ctx context.Context, createdBy string) ([]Meeting, error) {
+	rows, err := q.db.Query(ctx, listMeetingsByHost, createdBy)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Meeting
+	for rows.Next() {
+		var i Meeting
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedBy,
+			&i.Title,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listMessages = `-- name: ListMessages :many

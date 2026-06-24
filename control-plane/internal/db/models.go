@@ -9,6 +9,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Meeting struct {
+	ID        string             `json:"id"`
+	CreatedBy string             `json:"created_by"`
+	Title     pgtype.Text        `json:"title"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
 type Message struct {
 	ID             uuid.UUID          `json:"id"`
 	RoomName       string             `json:"room_name"`

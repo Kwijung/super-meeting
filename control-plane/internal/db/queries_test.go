@@ -17,7 +17,7 @@ func newQueries(t *testing.T) (*Queries, func()) {
 		t.Fatalf("connect: %v", err)
 	}
 	// 테스트 격리: 각 테스트 시작 시 정리
-	pool.Exec(context.Background(), "TRUNCATE messages, recordings CASCADE")
+	pool.Exec(context.Background(), "TRUNCATE messages, recordings, meetings CASCADE")
 	return New(pool), func() { pool.Close() }
 }
 

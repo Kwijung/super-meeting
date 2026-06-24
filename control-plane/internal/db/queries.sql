@@ -59,3 +59,14 @@ RETURNING *;
 
 -- name: CountActiveByRoom :one
 SELECT count(*) FROM recordings WHERE room_name = $1 AND status IN ('active', 'stopping');
+
+-- name: CreateMeeting :one
+INSERT INTO meetings (id, created_by, title)
+VALUES ($1, $2, $3)
+RETURNING *;
+
+-- name: GetMeeting :one
+SELECT * FROM meetings WHERE id = $1;
+
+-- name: ListMeetingsByHost :many
+SELECT * FROM meetings WHERE created_by = $1 ORDER BY created_at DESC;
