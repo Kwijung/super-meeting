@@ -4,6 +4,7 @@ import { type RoomOptions, VideoPresets } from "livekit-client";
 import { LIVEKIT_URL } from "./api";
 import { ChatPanel } from "./ChatPanel";
 import { RecordingControls } from "./RecordingControls";
+import { ReactionsOverlay } from "./ReactionsOverlay";
 
 // 50인 인터랙티브 강화: 모듈 레벨 상수로 두어 렌더마다 재생성/재연결되지 않게 한다.
 // - adaptiveStream: 화면에 보이는(=VideoConference 현재 페이지) 타일만 표시 크기에 맞는
@@ -43,8 +44,9 @@ export function MeetingRoom({ token, room, identity, onLeave }: Props) {
         ["--lk-accent-fg" as string]: "#ffffff",
       }}
     >
-      <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+      <div style={{ flex: 1, minWidth: 0, overflow: "hidden", position: "relative" }}>
         <VideoConference />
+        <ReactionsOverlay identity={identity} />
       </div>
       <ChatPanel room={room} identity={identity} />
       <RecordingControls room={room} identity={identity} />

@@ -109,3 +109,31 @@ body {
 .section-title { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* --- 인룸 이모지 리액션 --- */
+.reactions-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.reaction-float {
+  position: absolute; bottom: 92px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  animation: reaction-rise 3s ease-out forwards;
+}
+.reaction-emoji { font-size: 40px; line-height: 1; }
+.reaction-name { font-size: 12px; color: #fff; background: rgba(0, 0, 0, 0.45); padding: 1px 6px; border-radius: 6px; }
+@keyframes reaction-rise {
+  0% { opacity: 0; transform: translate(-50%, 20px) scale(0.6); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -180px) scale(1); }
+}
+.reaction-bar {
+  position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px; padding: 6px 8px;
+  background: rgba(17, 22, 29, 0.85); border: 1px solid var(--room-border);
+  border-radius: 999px; pointer-events: auto;
+}
+.reaction-btn { background: transparent; border: none; cursor: pointer; font-size: 22px; line-height: 1; padding: 4px 6px; border-radius: 8px; }
+.reaction-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.reaction-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .reaction-float { animation: reaction-fade 3s linear forwards; }
+  @keyframes reaction-fade { 0%, 80% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
+}
