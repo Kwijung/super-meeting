@@ -133,7 +133,3 @@ body {
 .reaction-btn { background: transparent; border: none; cursor: pointer; font-size: 22px; line-height: 1; padding: 4px 6px; border-radius: 8px; }
 .reaction-btn:hover { background: rgba(255, 255, 255, 0.1); }
 .reaction-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-@media (prefers-reduced-motion: reduce) {
-  .reaction-float { animation: reaction-fade 3s linear forwards; }
-  @keyframes reaction-fade { 0%, 80% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
-}
