@@ -57,8 +57,6 @@ export function WhiteboardCanvas({ elements, color, enabled, onStroke, strokeWid
     return () => ro.disconnect();
   }, [redraw]);
 
-  useEffect(() => { redraw(); }, [redraw]);
-
   const toNorm = (e: React.PointerEvent): Point => {
     const rect = canvasRef.current!.getBoundingClientRect();
     return { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height };
@@ -75,10 +73,10 @@ export function WhiteboardCanvas({ elements, color, enabled, onStroke, strokeWid
     redraw();
   };
   const finish = () => {
-    if (!enabled || !drawing.current) return;
+    if (!drawing.current) return;
     const points = drawing.current;
     drawing.current = null;
-    if (points.length === 0) { redraw(); return; }
+    if (!enabled || points.length === 0) { redraw(); return; }
     onStroke({ id: crypto.randomUUID(), type: "stroke", color, width: strokeWidth, points });
   };
 
