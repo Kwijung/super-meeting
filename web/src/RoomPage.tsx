@@ -76,13 +76,13 @@ export default function RoomPage() {
     if (identity) {
       navigate("/");
     } else {
-      // Guest: return to prejoin
+      // Guest: show "left the meeting" interstitial
       if (state.phase === "in-room") {
-        setState({ phase: "checking" });
+        // We need the meeting object; re-fetch it to carry on guest-left state
         if (!id) return;
         getMeeting(id)
           .then((meeting) => {
-            if (!unmountedRef.current) setState({ phase: "prejoin", meeting });
+            if (!unmountedRef.current) setState({ phase: "guest-left", meeting });
           })
           .catch(() => {
             if (!unmountedRef.current) setState({ phase: "notfound" });
@@ -128,10 +128,31 @@ export default function RoomPage() {
     );
   }
 
+  if (state.phase === "guest-left") {
+    const meeting = state.meeting;
+    return (
+      <div className="app-shell">
+        <div className="card" style={{ textAlign: "center" }}>
+          <Logo size={30} />
+          <p style={{ margin: "14px 0 8px" }}>회의에서 나갔습니다.</p>
+          <button
+            className="btn-primary"
+            style={{ marginBottom: 8 }}
+            onClick={() => setState({ phase: "prejoin", meeting })}
+          >
+            다시 입장하기
+          </button>
+          <br />
+          <a className="link" href="/">홈으로 돌아가기</a>
+        </div>
+      </div>
+    );
+  }
+
   if (state.phase === "prejoin") {
     return (
       <JoinPrep
-        roomId={id}
+        roomId={id!}
         meetingTitle={state.meeting.title}
         defaultName={identity ?? ""}
         onJoin={handleJoin}
