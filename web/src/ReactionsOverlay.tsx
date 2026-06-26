@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDataChannel } from "@livekit/components-react";
 import type { ReceivedDataMessage } from "@livekit/components-core";
-import { REACTION_EMOJIS, buildReaction, parseReaction } from "./reactions";
+import { parseReaction } from "./reactions";
 
-const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const TTL_MS = 3000;
 
 type FloatItem = { id: number; emoji: string; sender: string; x: number };
 
-export function ReactionsOverlay({ identity }: { identity: string }) {
+export function ReactionsOverlay({ identity: _identity }: { identity: string }) {
   const [items, setItems] = useState<FloatItem[]>([]);
   const nextId = useRef(0);
   const mounted = useRef(true);
@@ -33,16 +32,13 @@ export function ReactionsOverlay({ identity }: { identity: string }) {
     }
   }, [spawn]);
 
-  const { send } = useDataChannel(onMessage);
+  useDataChannel(onMessage);
 
-  const react = useCallback((emoji: string) => {
-    spawn(emoji, identity); // 본인 화면 즉시(LiveKit은 자기 publishData를 echo 안 함)
-    try {
-      send(encoder.encode(JSON.stringify(buildReaction(emoji, identity))), { reliable: true });
-    } catch (err) {
-      console.error("reaction send failed:", err);
-    }
-  }, [send, identity, spawn]);
+  useEffect(() => {
+    const h = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.emoji && d?.sender) spawn(d.emoji, d.sender); };
+    window.addEventListener("sm-reaction-self", h);
+    return () => window.removeEventListener("sm-reaction-self", h);
+  }, [spawn]);
 
   return (
     <div className="reactions-overlay">
@@ -52,13 +48,6 @@ export function ReactionsOverlay({ identity }: { identity: string }) {
           <span className="reaction-name">{it.sender}</span>
         </div>
       ))}
-      <div className="reaction-bar" role="toolbar" aria-label="리액션">
-        {REACTION_EMOJIS.map((e) => (
-          <button key={e} type="button" className="reaction-btn" onClick={() => react(e)} aria-label={`${e} 리액션 보내기`}>
-            {e}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

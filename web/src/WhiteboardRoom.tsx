@@ -10,8 +10,7 @@ import { WhiteboardCanvas } from "./WhiteboardCanvas";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export function Whiteboard() {
-  const [open, setOpen] = useState(false);
+export function Whiteboard({ open }: { open: boolean }) {
   const [elements, setElements] = useState<Element[]>([]);
   const [color, setColor] = useState<string>(WB_COLORS[1]); // 블루
   const myStrokeIds = useRef<string[]>([]);
@@ -66,9 +65,6 @@ export function Whiteboard() {
 
   return (
     <>
-      <button className="wb-toggle" type="button" onClick={() => setOpen((o) => !o)}>
-        {open ? "화이트보드 닫기" : "화이트보드"}
-      </button>
       {open && (
         <div className="wb-panel">
           <div className="wb-toolbar">

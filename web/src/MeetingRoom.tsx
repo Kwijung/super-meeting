@@ -40,6 +40,7 @@ export function MeetingRoom({ token, room, identity, title, onLeave }: Props) {
 function RoomInner({ room, identity, title, onLeave }: { room: string; identity: string; title?: string; onLeave: () => void }) {
   const [view, setView] = useState<ViewMode>("gallery");
   const [panel, setPanel] = useState<PanelKind>("none");
+  const [wbOpen, setWbOpen] = useState(false);
   const [startMs] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
   const participants = useParticipants();
@@ -56,11 +57,12 @@ function RoomInner({ room, identity, title, onLeave }: { room: string; identity:
         <div className="room-main">
           <Stage view={view} />
           <ReactionsOverlay identity={identity} />
-          <Whiteboard />
+          <Whiteboard open={wbOpen} />
         </div>
         <SidePanel kind={panel} onClose={() => setPanel("none")} room={room} identity={identity} />
       </div>
-      <ControlBar activePanel={panel} onPanel={setPanel} participantCount={participants.length} onLeave={onLeave} />
+      <ControlBar activePanel={panel} onPanel={setPanel} participantCount={participants.length} onLeave={onLeave}
+                  whiteboardOpen={wbOpen} onToggleWhiteboard={() => setWbOpen((o) => !o)} identity={identity} />
     </>
   );
 }

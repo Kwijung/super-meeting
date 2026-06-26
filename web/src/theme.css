@@ -194,3 +194,9 @@ body {
 .sp-x { background:transparent; border:0; color:var(--room-muted); cursor:pointer; font-size:15px; }
 .sp-body { flex:1; min-height:0; display:flex; }
 .sp-body > * { flex:1; }
+
+/* ── 리액션 팝오버 (ControlBar) ── */
+.ctrl-pop-wrap { position:relative; display:flex; }
+.react-pop { position:absolute; bottom:64px; left:50%; transform:translateX(-50%); display:flex; gap:4px; background:var(--room-surface-2); border:1px solid var(--room-border); border-radius:999px; padding:6px 8px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+.react-pop-btn { background:transparent; border:0; cursor:pointer; font-size:22px; line-height:1; padding:4px 6px; border-radius:8px; }
+.react-pop-btn:hover { background:var(--room-bg); }
