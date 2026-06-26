@@ -19,6 +19,7 @@ export default function LandingPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string>();
   const [shareLink, setShareLink] = useState<string>();
+  const [created, setCreated] = useState<Meeting | null>(null);
 
   const [joinInput, setJoinInput] = useState("");
 
@@ -48,6 +49,7 @@ export default function LandingPage() {
       const m = await createMeeting(identity, title.trim() || undefined);
       const link = `${location.origin}/room/${m.id}`;
       setShareLink(link);
+      setCreated(m);
       // 클립보드 복사는 best-effort: 권한 없음/비보안 컨텍스트에서 실패해도
       // 회의 생성 자체는 성공이므로 이동을 막거나 에러로 처리하지 않는다.
       try {
@@ -55,7 +57,6 @@ export default function LandingPage() {
       } catch {
         /* 클립보드 미지원/거부 — 링크는 화면에 표시되므로 수동 복사 가능 */
       }
-      navigate(`/room/${m.id}`);
     } catch {
       setCreateError("회의 만들기에 실패했습니다.");
     } finally {
@@ -86,21 +87,30 @@ export default function LandingPage() {
         {/* 회의 만들기 */}
         <section className="card">
           <h2 className="section-title">회의 만들기</h2>
-          <form onSubmit={handleCreate} style={{ display: "flex", gap: 8 }}>
-            <input
-              className="input"
-              placeholder="제목 (선택)"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <button className="btn btn-primary" type="submit" disabled={creating}>만들기</button>
-          </form>
-          {shareLink && (
-            <p className="muted" style={{ marginTop: 10 }}>
-              공유 링크: <a className="link code" href={shareLink}>{shareLink}</a>
-            </p>
+          {created ? (
+            <div>
+              <p className="muted">회의가 생성되었습니다.</p>
+              <p style={{ margin: "8px 0" }}>공유 링크: <a className="link code" href={shareLink}>{shareLink}</a></p>
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <button className="btn btn-primary" onClick={() => navigate(`/room/${created.id}`)}>회의 시작</button>
+                <button className="btn" onClick={() => { navigator.clipboard?.writeText(shareLink!).catch(() => {}); }}>링크 복사</button>
+                <button className="btn" onClick={() => { setCreated(null); setShareLink(undefined); setTitle(""); }}>새로 만들기</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <form onSubmit={handleCreate} style={{ display: "flex", gap: 8 }}>
+                <input
+                  className="input"
+                  placeholder="제목 (선택)"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+                <button className="btn btn-primary" type="submit" disabled={creating}>만들기</button>
+              </form>
+              {createError && <p className="error">{createError}</p>}
+            </>
           )}
-          {createError && <p className="error">{createError}</p>}
         </section>
 
         {/* 참가 */}
