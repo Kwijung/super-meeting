@@ -11,6 +11,7 @@ import { ControlBar } from "./room/ControlBar";
 import { SidePanel } from "./room/SidePanel";
 import { useRecording } from "./room/useRecording";
 import type { ViewMode, PanelKind } from "./room/viewMode";
+import type { JoinOptions } from "./PreJoin";
 
 const roomOptions: RoomOptions = {
   adaptiveStream: { pixelDensity: "screen" },
@@ -18,15 +19,22 @@ const roomOptions: RoomOptions = {
   publishDefaults: { simulcast: true, videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360] },
 };
 
-type Props = { token: string; room: string; identity: string; title?: string; onLeave: () => void };
+type Props = { token: string; room: string; identity: string; title?: string; join: JoinOptions; onLeave: () => void };
 
-export function MeetingRoom({ token, room, identity, title, onLeave }: Props) {
+export function MeetingRoom({ token, room, identity, title, join, onLeave }: Props) {
+  const opts: RoomOptions = {
+    ...roomOptions,
+    videoCaptureDefaults: { deviceId: join.videoDeviceId },
+    audioCaptureDefaults: { deviceId: join.audioDeviceId },
+  };
   return (
     <LiveKitRoom
       token={token}
       serverUrl={LIVEKIT_URL}
-      options={roomOptions}
+      options={opts}
       connect={true}
+      video={join.videoEnabled}
+      audio={join.audioEnabled}
       onDisconnected={onLeave}
       data-lk-theme="default"
       className="room-shell"

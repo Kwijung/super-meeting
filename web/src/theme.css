@@ -209,3 +209,10 @@ body {
 .rec-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; border-bottom:1px solid var(--room-border); font-size:12px; }
 .plist { padding:6px 0; }
 .plist-row { display:flex; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--room-border); font-size:13px; }
+
+/* ── Pre-join screen ── */
+.prejoin-shell { min-height:100vh; background:var(--room-bg); color:var(--room-text); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; }
+.prejoin-head { display:flex; align-items:center; gap:10px; }
+.prejoin-lk { width:min(720px,92vw); }
+.invite-row { display:flex; align-items:center; gap:10px; background:var(--room-surface); border:1px dashed var(--room-border); border-radius:var(--radius-sm); padding:10px 14px; font-size:12px; }
+.invite-row code { color:#9dc0ff; font-family:ui-monospace,monospace; }

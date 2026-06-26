@@ -3,15 +3,16 @@ import { useParams, useNavigate } from "react-router-dom";
 import { getMeeting, meetingToken, guestToken, type Meeting } from "./api";
 import { MeetingRoom } from "./MeetingRoom";
 import { Logo } from "./components/Logo";
+import { JoinPrep, type JoinOptions } from "./PreJoin";
 
 type State =
   | { phase: "checking" }
   | { phase: "notfound" }
-  | { phase: "guest-form"; meeting: Meeting; error?: string; submitting?: boolean }
+  | { phase: "prejoin"; meeting: Meeting }
   | { phase: "loading-token" }
   | { phase: "token-error"; message: string }
-  | { phase: "in-room"; token: string; identity: string }
-  | { phase: "guest-left" };
+  | { phase: "in-room"; token: string; identity: string; join: JoinOptions; title?: string }
+  | { phase: "guest-left"; meeting: Meeting };
 
 export default function RoomPage() {
   const { id } = useParams<{ id: string }>();
@@ -19,8 +20,6 @@ export default function RoomPage() {
   const identity = localStorage.getItem("sm.identity");
 
   const [state, setState] = useState<State>({ phase: "checking" });
-  const [guestName, setGuestName] = useState("");
-  const submittingRef = useRef(false);
   const unmountedRef = useRef(false);
   useEffect(() => {
     unmountedRef.current = false;
@@ -29,7 +28,7 @@ export default function RoomPage() {
     };
   }, []);
 
-  // Step 1: verify meeting exists, then branch on host vs guest
+  // Step 1: verify meeting exists, then go to prejoin for both host and guest
   useEffect(() => {
     if (!id) {
       setState({ phase: "notfound" });
@@ -50,23 +49,8 @@ export default function RoomPage() {
 
       if (cancelled) return;
 
-      if (identity) {
-        // Host path: fetch token immediately
-        setState({ phase: "loading-token" });
-        try {
-          const token = await meetingToken(id!, identity);
-          if (!cancelled) setState({ phase: "in-room", token, identity });
-        } catch (err) {
-          if (!cancelled)
-            setState({
-              phase: "token-error",
-              message: err instanceof Error ? err.message : "토큰 오류",
-            });
-        }
-      } else {
-        // Guest path: show name-entry form
-        if (!cancelled) setState({ phase: "guest-form", meeting });
-      }
+      // Both host and guest go through prejoin
+      setState({ phase: "prejoin", meeting });
     }
 
     init();
@@ -75,41 +59,16 @@ export default function RoomPage() {
     };
   }, [id]); // identity intentionally omitted — stable at mount; re-run only if id changes
 
-  async function handleGuestSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const name = guestName.trim();
-    if (!name || !id) return;
-
-    // In-flight guard: bail if a submit is already in progress
-    if (submittingRef.current) return;
-    submittingRef.current = true;
-
-    // Clear previous inline error and mark submitting in UI
-    setState((prev) =>
-      prev.phase === "guest-form"
-        ? { ...prev, error: undefined, submitting: true }
-        : prev
-    );
-
+  async function handleJoin(opts: JoinOptions) {
+    if (!id) return;
+    // Capture meeting title before transitioning away from prejoin phase
+    const meetingTitle = state.phase === "prejoin" ? state.meeting.title : undefined;
+    setState({ phase: "loading-token" });
     try {
-      const token = await guestToken(id, name);
-      setState((prev) =>
-        prev.phase === "guest-form"
-          ? { phase: "in-room", token, identity: name }
-          : prev
-      );
+      const token = identity ? await meetingToken(id, identity) : await guestToken(id, opts.name);
+      setState({ phase: "in-room", token, identity: identity ?? opts.name, join: opts, title: meetingTitle });
     } catch (err) {
-      setState((prev) =>
-        prev.phase === "guest-form"
-          ? {
-              ...prev,
-              submitting: false,
-              error: err instanceof Error ? err.message : "입장에 실패했습니다.",
-            }
-          : prev
-      );
-    } finally {
-      submittingRef.current = false;
+      setState({ phase: "token-error", message: err instanceof Error ? err.message : "입장 실패" });
     }
   }
 
@@ -117,7 +76,18 @@ export default function RoomPage() {
     if (identity) {
       navigate("/");
     } else {
-      setState({ phase: "guest-left" });
+      // Guest: return to prejoin
+      if (state.phase === "in-room") {
+        setState({ phase: "checking" });
+        if (!id) return;
+        getMeeting(id)
+          .then((meeting) => {
+            if (!unmountedRef.current) setState({ phase: "prejoin", meeting });
+          })
+          .catch(() => {
+            if (!unmountedRef.current) setState({ phase: "notfound" });
+          });
+      }
     }
   }
 
@@ -158,73 +128,31 @@ export default function RoomPage() {
     );
   }
 
-  if (state.phase === "guest-form") {
+  if (state.phase === "prejoin") {
     return (
-      <div className="app-shell">
-        <form className="card" onSubmit={handleGuestSubmit}>
-          <div style={{ display: "grid", placeItems: "center", marginBottom: 16 }}>
-            <Logo size={30} />
-            {state.meeting?.title && (
-              <p className="muted" style={{ marginTop: 10 }}>{state.meeting.title}</p>
-            )}
-          </div>
-          <div className="field">
-            <label htmlFor="g">이름</label>
-            <input
-              id="g"
-              className="input"
-              placeholder="이름을 입력하세요"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              autoFocus
-              required
-            />
-          </div>
-          {state.error && <p className="error">{state.error}</p>}
-          <button className="btn btn-primary" type="submit" disabled={!guestName.trim() || !!state.submitting}>
-            입장
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  if (state.phase === "guest-left") {
-    return (
-      <div className="app-shell">
-        <div className="card" style={{ textAlign: "center" }}>
-          <Logo size={30} />
-          <p style={{ margin: "14px 0 12px" }}>회의에서 나갔습니다.</p>
-          <button
-            className="btn"
-            onClick={() => {
-              // Re-show the name form; we need the meeting object — re-fetch
-              setState({ phase: "checking" });
-              getMeeting(id)
-                .then((meeting) => {
-                  if (!unmountedRef.current)
-                    setState({ phase: "guest-form", meeting });
-                })
-                .catch(() => {
-                  if (!unmountedRef.current) setState({ phase: "notfound" });
-                });
-            }}
-          >
-            다시 입장하기
-          </button>
-          <a className="link" href="/" style={{ display: "inline-block", marginTop: 12 }}>홈으로 돌아가기</a>
-        </div>
-      </div>
+      <JoinPrep
+        roomId={id}
+        meetingTitle={state.meeting.title}
+        defaultName={identity ?? ""}
+        onJoin={handleJoin}
+      />
     );
   }
 
   // phase === "in-room"
-  return (
-    <MeetingRoom
-      token={state.token}
-      room={id}
-      identity={state.identity}
-      onLeave={handleLeave}
-    />
-  );
+  if (state.phase === "in-room") {
+    return (
+      <MeetingRoom
+        token={state.token}
+        room={id}
+        identity={state.identity}
+        title={state.title}
+        join={state.join}
+        onLeave={handleLeave}
+      />
+    );
+  }
+
+  // Fallback (should not be reached)
+  return null;
 }
