@@ -200,3 +200,12 @@ body {
 .react-pop { position:absolute; bottom:64px; left:50%; transform:translateX(-50%); display:flex; gap:4px; background:var(--room-surface-2); border:1px solid var(--room-border); border-radius:999px; padding:6px 8px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
 .react-pop-btn { background:transparent; border:0; cursor:pointer; font-size:22px; line-height:1; padding:4px 6px; border-radius:8px; }
 .react-pop-btn:hover { background:var(--room-bg); }
+
+/* ── 녹화 패널 + 참가자 패널 ── */
+.rec-panel { flex:1; overflow:auto; }
+.rec-head { display:flex; justify-content:space-between; padding:10px 14px; color:var(--room-muted); font-size:12px; }
+.rec-head button { background:transparent; border:0; color:var(--room-muted); cursor:pointer; }
+.rec-video { width:100%; background:#000; max-height:160px; }
+.rec-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; border-bottom:1px solid var(--room-border); font-size:12px; }
+.plist { padding:6px 0; }
+.plist-row { display:flex; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--room-border); font-size:13px; }

@@ -9,6 +9,7 @@ import { Stage } from "./room/Stage";
 import { TopBar } from "./room/TopBar";
 import { ControlBar } from "./room/ControlBar";
 import { SidePanel } from "./room/SidePanel";
+import { useRecording } from "./room/useRecording";
 import type { ViewMode, PanelKind } from "./room/viewMode";
 
 const roomOptions: RoomOptions = {
@@ -44,6 +45,7 @@ function RoomInner({ room, identity, title, onLeave }: { room: string; identity:
   const [startMs] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
   const participants = useParticipants();
+  const rec = useRecording(room, identity);
 
   async function copyInvite() {
     try { await navigator.clipboard?.writeText(`${location.origin}/room/${room}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* best-effort */ }
@@ -51,7 +53,7 @@ function RoomInner({ room, identity, title, onLeave }: { room: string; identity:
 
   return (
     <>
-      <TopBar title={title} startMs={startMs} recording={false} view={view} onView={setView}
+      <TopBar title={title} startMs={startMs} recording={rec.recording} view={view} onView={setView}
               onShowRecordings={() => setPanel("recordings")} onCopyInvite={copyInvite} copied={copied} />
       <div className="room-body">
         <div className="room-main">
@@ -59,10 +61,11 @@ function RoomInner({ room, identity, title, onLeave }: { room: string; identity:
           <ReactionsOverlay identity={identity} />
           <Whiteboard open={wbOpen} />
         </div>
-        <SidePanel kind={panel} onClose={() => setPanel("none")} room={room} identity={identity} />
+        <SidePanel kind={panel} onClose={() => setPanel("none")} room={room} identity={identity} refreshSignal={rec.refreshSignal} />
       </div>
       <ControlBar activePanel={panel} onPanel={setPanel} participantCount={participants.length} onLeave={onLeave}
-                  whiteboardOpen={wbOpen} onToggleWhiteboard={() => setWbOpen((o) => !o)} identity={identity} />
+                  whiteboardOpen={wbOpen} onToggleWhiteboard={() => setWbOpen((o) => !o)} identity={identity}
+                  recording={rec.recording} recInFlight={rec.actionInFlight} onToggleRecord={() => rec.recording ? rec.stop() : rec.start()} />
     </>
   );
 }
