@@ -142,13 +142,12 @@ export function ChatPanel({ room, identity }: Props) {
       style={{
         display: "flex",
         flexDirection: "column",
-        width: 300,
+        width: "100%",
         height: "100%",
         background: "var(--room-surface)",
         color: "var(--room-text)",
         fontFamily: "sans-serif",
         fontSize: 14,
-        borderLeft: "1px solid var(--room-border)",
       }}
     >
       {/* Header */}
