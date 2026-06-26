@@ -161,3 +161,21 @@ body {
 .wb-tool:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
 .wb-canvas-wrap { flex: 1; min-height: 0; background: #fafbfc; }
 .wb-canvas { display: block; width: 100%; height: 100%; }
+
+/* ── Room layout (redesign) ── */
+:root { --room-surface-2:#161D26; --room-muted:#8A98AB; }
+.room-shell { height:100vh; display:flex; flex-direction:column; background:var(--room-bg); color:var(--room-text); }
+.room-body { flex:1; min-height:0; display:flex; }
+.room-main { flex:1; min-width:0; position:relative; overflow:hidden; }
+.topbar-room { display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--room-surface); border-bottom:1px solid var(--room-border); }
+.tb-title { color:var(--room-muted); font-size:13px; }
+.tb-clock { color:var(--room-muted); font-size:13px; font-variant-numeric:tabular-nums; }
+.tb-rec { display:inline-flex; align-items:center; gap:6px; color:var(--rec); font-size:12px; font-weight:600; background:transparent; border:0; cursor:pointer; }
+.tb-rec-dot { width:8px; height:8px; border-radius:50%; background:var(--rec); animation:rec-pulse 1.4s infinite; }
+.tb-rec-link { background:transparent; border:0; color:var(--room-muted); font-size:12px; cursor:pointer; }
+@keyframes rec-pulse { 50% { opacity:.35; } }
+.seg { display:flex; margin-left:auto; background:var(--room-bg); border:1px solid var(--room-border); border-radius:999px; padding:3px; }
+.seg button { background:transparent; border:0; color:var(--room-muted); font-size:12px; font-weight:600; padding:5px 12px; border-radius:999px; cursor:pointer; }
+.seg button.on { background:var(--room-surface-2); color:var(--room-text); }
+.ghost-btn { background:var(--room-bg); border:1px solid var(--room-border); color:var(--room-text); font-size:12px; font-weight:600; padding:7px 12px; border-radius:var(--radius-sm); cursor:pointer; }
+.stage { position:absolute; inset:0; padding:12px; }
